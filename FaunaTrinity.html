@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Antler Tavern</title>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--wood:#2a190f;--wood2:#3b2416;--brass:#c39a45;--felt:#25402f;--parch:#ead9b0;--amber:#d28a2c;--red:#8a2f22;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--parch);font-family:'Special Elite','Courier New',monospace;background-color:var(--wood);
+background-image:repeating-linear-gradient(90deg,transparent 0 94px,rgba(0,0,0,.45) 94px 96px),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 3px,transparent 3px 9px),radial-gradient(ellipse at 50% 0,#5a3a22 0,#2a190f 70%);
+display:flex;flex-direction:column;align-items:center;padding:14px 12px 28px;touch-action:manipulation}
+.wrap{width:var(--w,400px);max-width:100%}
+.sign{position:relative;text-align:center;background:linear-gradient(#4a2d1a,#38210f);border:3px solid #1c0f08;border-radius:6px;padding:8px 14px 10px;box-shadow:inset 0 0 0 2px #6b4527,0 6px 0 #150a05;margin-bottom:16px}
+.sign:before,.sign:after{content:"";position:absolute;top:8px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f1d58a,#8a6a28)}
+.sign:before{left:8px}.sign:after{right:8px}
+h1{font-family:'Rye',Georgia,serif;font-weight:400;font-size:clamp(26px,7vw,38px);margin:0;color:#f0d9a0;text-shadow:0 2px 0 #150a05,0 0 14px rgba(210,138,44,.35);letter-spacing:.02em}
+.sub{margin:2px 0 0;font-size:13px;color:#c9b68a}
+.hud{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.plaque{background:#1d110a;border:2px solid var(--brass);border-radius:4px;padding:5px 8px;text-align:center;box-shadow:inset 0 0 12px rgba(0,0,0,.7)}
+.plaque small{display:block;font-size:11px;color:#a8946a}
+.plaque b{font-family:'Rye',Georgia,serif;font-weight:400;font-size:clamp(15px,4.4vw,21px);color:#f0d9a0}
+.gauge{height:20px;background:#120a05;border:2px solid var(--brass);border-radius:12px;overflow:hidden;margin-bottom:12px;position:relative}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(#f0b04a,#b8651a);transition:width .4s;box-shadow:0 0 10px rgba(240,176,74,.6)}
+.gauge span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff3d0;text-shadow:0 1px 2px #000}
+.frame{position:relative;padding:8px;border-radius:10px;background:rgba(58,34,18,.4);border:3px solid #150a05;box-shadow:inset 0 0 0 2px var(--brass),0 8px 0 #150a05,0 14px 30px rgba(0,0,0,.6)}
+#board{position:relative;overflow:hidden;border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;background-color:transparent;background-image:conic-gradient(rgba(0,0,0,.34) 25%,rgba(0,0,0,.08) 0 50%,rgba(0,0,0,.34) 0 75%,rgba(0,0,0,.08) 0);box-shadow:inset 0 0 18px rgba(0,0,0,.55)}
+.tile{position:absolute;left:0;top:0;padding:2px;transition:transform .24s cubic-bezier(.3,.8,.4,1);cursor:pointer;will-change:transform}
+.tile svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000) drop-shadow(0 2px 3px rgba(0,0,0,.8));transition:transform .15s}
+.tile.sel svg{transform:scale(1.14) rotate(-4deg);filter:drop-shadow(0 0 7px #f0b04a)}
+.tile.pop svg{animation:pop .26s ease-in forwards}
+@keyframes pop{40%{transform:scale(1.2)}100%{transform:scale(0) rotate(40deg);opacity:0}}
+#say{position:absolute;left:0;right:0;top:42%;text-align:center;font-family:'Rye',Georgia,serif;font-size:clamp(24px,7vw,36px);color:#ffd98a;text-shadow:0 3px 0 #150a05;opacity:0;pointer-events:none;z-index:3}
+#say.show{animation:say .8s ease-out}
+@keyframes say{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+#ov{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(20,10,5,.88);border-radius:6px}
+#ov.on{display:flex}
+.card{background:var(--parch);color:#2a190f;border:3px solid #150a05;outline:2px solid var(--brass);outline-offset:-8px;padding:22px 24px;text-align:center;max-width:86%;transform:rotate(-1deg)}
+.card h2{font-family:'Rye',Georgia,serif;font-weight:400;font-size:26px;margin:0 0 8px;color:var(--red)}
+.card p{margin:0 0 14px;font-size:15px;line-height:1.4}
+button{font-family:'Rye',Georgia,serif;font-size:17px;color:#f0d9a0;background:linear-gradient(#8a2f22,#5c1d14);border:2px solid #150a05;border-radius:4px;padding:8px 20px;cursor:pointer;box-shadow:0 4px 0 #150a05}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #150a05}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.help{text-align:center;font-size:13px;color:#b9a47a;margin:16px 0 0;line-height:1.4}
+.screen{display:none}.screen.on{display:block}.screen:not(.wrap){width:100%;max-width:520px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}.bar b{font-family:'Rye',Georgia,serif;font-weight:400;font-size:20px;color:#f0d9a0}
+.sm{font-size:14px;padding:5px 12px;box-shadow:0 3px 0 #150a05}
+button:disabled{opacity:.45;cursor:default}
+.menu{display:flex;flex-direction:column;gap:14px;margin-top:22px}.menu button{font-size:20px;padding:14px}
+.big{margin-top:10vh;padding:18px 14px 20px}.pelts{text-align:center;margin:16px 0 0}.pelts b{color:var(--amber);font-size:20px}
+#grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;padding:8px;background:#cdb98a;background-image:radial-gradient(ellipse at 50% 40%,#dcc99c,#b79f6c);border:3px solid #150a05;outline:2px solid var(--brass);outline-offset:-6px}
+.st{aspect-ratio:1;padding:0;font-family:'Special Elite','Courier New',monospace;font-size:clamp(9px,2.7vw,14px);border-radius:3px;box-shadow:none;border:1px solid #150a05;min-width:0}
+.st.lock{background:#8f7c55;color:#4d3d22}.st.open{background:#3d5a45;color:var(--parch)}.st.done{background:#b8651a;color:#fff3d0}.st.cur{outline:3px solid #8a2f22;outline-offset:1px}
+.panel{background:var(--parch);color:#2a190f;border:3px solid #150a05;padding:12px 16px;margin-top:14px}.panel h3{font-family:'Rye',Georgia,serif;font-weight:400;margin:0 0 6px;color:var(--red);font-size:22px}.panel p{margin:4px 0}
+.u{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed #8a7550}
+.boost{display:flex;justify-content:center;gap:10px;margin-top:14px}
+#map{max-width:780px}
+#usmap{background:radial-gradient(ellipse at 50% 40%,#dcc99c,#b79f6c);border:3px solid #150a05;outline:2px solid var(--brass);outline-offset:-6px;padding:12px}
+#usmap svg{display:block;width:100%;height:auto}
+.sp{stroke:#1c0f08;stroke-width:1.2;stroke-linejoin:round;cursor:pointer}.sp:hover{filter:brightness(1.25)}
+.sp.lock{fill:#8f7c55}.sp.open{fill:#4a6b52}.sp.done{fill:#c2701f}.sp.cur{stroke:#8a2f22;stroke-width:3}
+.lb{font:12px 'Special Elite','Courier New',monospace;fill:#fff3d0;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#150a05;stroke-width:2.5px}
+#zm{position:relative;line-height:0;border:3px solid #150a05;outline:2px solid var(--brass);outline-offset:-6px;background:radial-gradient(ellipse at 50% 40%,#dcc99c,#b79f6c)}
+#zm canvas{width:100%;height:auto;display:block}
+.pin{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:50%;font-size:16px;color:#2a190f;background:radial-gradient(circle at 35% 30%,#f1d58a,#8a6a28);border:2px solid #150a05}
+.pin.sp2{width:26px;height:26px;margin:-13px 0 0 -13px;font-size:9px;border-width:1px;letter-spacing:-.5px}
+#zoom{max-width:1100px}
+.tile.scope svg{animation:glow 1.3s ease-in-out infinite alternate}
+.tile.scope.pop svg{animation:pop .26s ease-in forwards}
+@keyframes glow{to{filter:drop-shadow(0 0 8px #e0603a) drop-shadow(0 0 1px #000)}}
+.tile.hint svg{animation:hint .45s ease-in-out 5 alternate}
+@keyframes hint{to{transform:scale(1.2);filter:drop-shadow(0 0 9px #f0b04a)}}
+#bg{position:fixed;inset:0;z-index:-1;display:none}#bg svg{width:100%;height:100%;display:block}#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(20,10,5,.2),rgba(20,10,5,.55))}body.ingame #bg{display:block}
+.tile.mega svg{animation:glow2 .9s ease-in-out infinite alternate}
+@keyframes glow2{to{filter:drop-shadow(0 0 12px #ffd24a) drop-shadow(0 0 3px #fff)}}
+.tile.scope.mega.pop svg{animation:pop .26s ease-in forwards}
+@media (prefers-reduced-motion:reduce){.tile{transition-duration:.01s}#say.show{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<section id="home" class="screen on">
+  <div class="sign big"><h1>Antler Tavern</h1><p class="sub">Hunt every state, one unit at a time</p></div>
+  <p class="pelts">Pelts: <b id="hp">0</b></p>
+  <div class="menu"><button id="hplay"></button><button data-go="map">Hunt the map</button><button data-go="store">General store</button></div>
+</section>
+<section id="map" class="screen">
+  <div class="bar"><button class="sm" data-go="home">Home</button><b>Hunting Map</b></div>
+  <div id="usmap"></div>
+</section>
+<section id="zoom" class="screen">
+  <div class="bar"><button class="sm" data-go="map">Map</button><b id="zt"></b></div>
+  <div id="zm"></div><div id="zl" class="panel"></div>
+</section>
+<section id="store" class="screen">
+  <div class="bar"><button class="sm" data-go="home">Home</button><b>General Store</b></div>
+  <p class="pelts">Pelts: <b id="sp">0</b></p><div id="shop" class="panel"></div>
+</section>
+<div class="wrap screen" id="wrap">
+  <div class="bar"><button class="sm" data-go="map">Map</button><b id="loc"></b></div>
+  <div class="hud">
+    <div class="plaque"><small>Rank</small><b id="rank">Tenderfoot</b></div>
+    <div class="plaque"><small>Moves</small><b id="moves">0</b></div>
+    <div class="plaque"><small>Pelts</small><b id="best">0</b></div>
+  </div>
+  <div class="gauge"><i id="fill"></i><span id="goal"></span></div>
+  <div class="frame">
+    <div id="board"></div>
+    <div id="say"></div>
+    <div id="ov"><div class="card"><h2 id="ovt"></h2><p id="ovp"></p><button id="ovb">Pour another</button> <button id="ovm" class="sm" data-go="map">Map</button></div></div>
+  </div>
+  <p class="help" id="park" style="margin:10px 0 0"></p><div class="boost"><button id="bm" class="sm"></button><button id="bs" class="sm"></button><button id="bh" class="sm"></button></div>
+  <p class="help">Swipe a critter, or tap two neighbors, to swap them. Match three or more in a row. Longer runs and cascades pay out big.</p>
+</div>
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const N=8,BONE='#ead9b0';
+const mir=f=>f+'<g transform="matrix(-1 0 0 1 100 0)">'+f+'</g>';
+const ant=(d,w=4,c=BONE)=>mir('<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>');
+const ear=(x,y,rx,ry,rot,F)=>mir('<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" transform="rotate('+rot+' '+x+' '+y+')" fill="'+F+'"/>');
+const face=(F,ex='')=>'<path d="M35 46Q50 39 65 46L58 80Q50 88 42 80Z" fill="'+F+'"/>'+ex+'<circle cx="43" cy="57" r="2.5" fill="#1b0f08"/><circle cx="57" cy="57" r="2.5" fill="#1b0f08"/><ellipse cx="50" cy="80" rx="5" ry="3.5" fill="#1b0f08"/>';
+const hd=(F,a=14,m=8,b=92)=>'<path d="M'+(50-a)+' 45Q'+(50-a-5)+' 64 '+(50-m)+' 82Q'+(51-m)+' '+b+' 50 '+b+'Q'+(49+m)+' '+b+' '+(50+m)+' 82Q'+(50+a+5)+' 64 '+(50+a)+' 45Q50 39 '+(50-a)+' 45Z" fill="'+F+'"/>';
+const eyes=(y,dx=9,c='#1b0f08',r=2.6)=>mir('<circle cx="'+(50-dx)+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/><circle cx="'+(49-dx)+'" cy="'+(y-1)+'" r=".9" fill="#fff" opacity=".8"/>');
+const neck=(F,w=20,top=56)=>'<path d="M'+(50-w)+' '+top+'Q50 '+(top-12)+' '+(50+w)+' '+top+'Q'+(50+w+4)+' 84 '+(50+w-6)+' 102L'+(56-w+w)+' 102H'+(44-w+w)+'L'+(50-w+6)+' 102Q'+(50-w-4)+' 84 '+(50-w)+' '+top+'Z" fill="'+F+'"/>';
+const T=[
+ {n:'Mule Deer',bg:'#6b7a3d',p:()=>neck('#9a7348',20,58)+ant('M43 46L37 32L29 18L24 7M29 18L35 10M37 32L44 24L45 15',4)+mir('<ellipse cx="25" cy="50" rx="13" ry="6" transform="rotate(-20 25 50)" fill="#b08655"/><ellipse cx="25" cy="50" rx="8" ry="3" transform="rotate(-20 25 50)" fill="#7a5230"/>')+hd('#b08655',13,8,90)+'<ellipse cx="50" cy="51" rx="8" ry="7" fill="#6b4a2e" opacity=".75"/><ellipse cx="50" cy="82" rx="9" ry="8" fill="#efe6d2"/><ellipse cx="50" cy="87" rx="5" ry="3.4" fill="#1b0f08"/>'+eyes(58,9)},
+ {n:'Whitetail',bg:'#9a5b2b',p:()=>neck('#7a4f30',18,58)+'<path d="M38 80Q50 92 62 80L60 100H40Z" fill="#f3ece0"/>'+ant('M43 46Q31 38 36 15M35 36L25 32M36 27L27 21M37 19L33 11',3.5)+mir('<ellipse cx="29" cy="49" rx="8" ry="4.5" transform="rotate(-25 29 49)" fill="#8a5a38"/><ellipse cx="29" cy="49" rx="4.5" ry="2.4" transform="rotate(-25 29 49)" fill="#d9b08c"/>')+hd('#8a5a38',12,7,90)+'<ellipse cx="50" cy="82" rx="8" ry="8" fill="#f3ece0"/><ellipse cx="50" cy="87" rx="5" ry="3.3" fill="#1b0f08"/>'+eyes(58,9)},
+ {n:'Elk',bg:'#3f5f6b',p:()=>neck('#4a3220',25,57)+ant('M43 46Q26 40 28 18Q30 6 39 2M28 32L15 29M29 24L16 15M30 14L23 4M37 40L27 43',3.8)+mir('<ellipse cx="27" cy="51" rx="10" ry="5" transform="rotate(-22 27 51)" fill="#7a5232"/><ellipse cx="27" cy="51" rx="6" ry="2.6" transform="rotate(-22 27 51)" fill="#b58a5e"/>')+hd('#7a5232',13,10,90)+'<ellipse cx="50" cy="84" rx="11" ry="8" fill="#c9a77a"/><ellipse cx="50" cy="88" rx="5.5" ry="3.4" fill="#1b0f08"/>'+eyes(58,9)},
+ {n:'Ibex',bg:'#6a4a6e',p:()=>neck('#8a7f6d',19,58)+mir('<path d="M43 46Q28 38 28 16Q28 6 21 4" fill="none" stroke="#d9cba3" stroke-width="9" stroke-linecap="round"/><path d="M43 46Q28 38 28 16Q28 6 21 4" fill="none" stroke="#5a4630" stroke-width="9" stroke-dasharray="1.3 6"/><ellipse cx="30" cy="52" rx="8" ry="3.4" transform="rotate(20 30 52)" fill="#a39a8a"/>')+hd('#a39a8a',12,7,89)+'<path d="M47 50Q50 70 49 84H51Q50 70 53 50Z" fill="#6e665a"/><ellipse cx="50" cy="85" rx="5.5" ry="3.6" fill="#2b2220"/><path d="M46 90L50 104L54 90Z" fill="#4a3d2e"/>'+eyes(57,8)},
+ {n:'Buffalo',bg:'#7a2f25',p:()=>'<polygon points="'+Array.from({length:26},(_,k)=>{const a=k/26*6.2832,r=k%2?38:32;return(50+r*Math.cos(a)).toFixed(1)+','+(60+r*1.02*Math.sin(a)).toFixed(1)}).join(' ')+'" fill="#2e2018" stroke="#6b4a33" stroke-width="1.4" stroke-linejoin="round"/>'+ant('M31 46Q16 46 14 30',6,'#e0d2a8')+hd('#4a3222',14,11,84)+'<path d="M30 46Q36 34 50 36Q64 34 70 46Q58 54 50 52Q42 54 30 46Z" fill="#241711"/><ellipse cx="50" cy="80" rx="11" ry="8" fill="#2a1c15"/><ellipse cx="50" cy="83" rx="6" ry="3.6" fill="#120a06"/><path d="M40 86L50 106L60 86Z" fill="#241711"/>'+eyes(57,11,'#e8dcc0',2.6)},
+ {n:'Wild Boar',bg:'#58584a',p:()=>'<path d="M24 50L28 38L34 46L38 32L44 44L50 30L56 44L62 32L66 46L72 38L76 50L68 58H32Z" fill="#3a332c"/>'+mir('<path d="M32 46L22 22L46 38Z" fill="#6d5d52" stroke="#3a332c" stroke-width="1.2" stroke-linejoin="round"/><path d="M32 43L27 28L41 38Z" fill="#c79a8a"/>')+hd('#6d5d52',19,13,88)+'<ellipse cx="50" cy="78" rx="14" ry="11" fill="#c79a8a"/><ellipse cx="45" cy="78" rx="2.4" ry="3.2" fill="#4a2f2a"/><ellipse cx="55" cy="78" rx="2.4" ry="3.2" fill="#4a2f2a"/><path d="M39 86Q50 94 61 86" fill="none" stroke="#4a2f2a" stroke-width="2"/>'+mir('<path d="M38 88Q31 80 34 68" fill="none" stroke="#f6f0e0" stroke-width="4" stroke-linecap="round"/>')+eyes(57,12,'#1b0f08',2.4)}
+];
+const SV=T.map(t=>'<svg viewBox="0 0 100 100" role="img" aria-label="'+t.n+'"><g transform="translate(50 52) scale(.95) translate(-50 -50)">'+t.p()+'</g></svg>');
+SV.push('<svg viewBox="0 0 100 100" role="img" aria-label="Scope"><circle cx="50" cy="50" r="40" fill="#1d2b22" stroke="#c39a45" stroke-width="7"/><circle cx="50" cy="50" r="29" fill="#2f4a3a" stroke="#0f1a13" stroke-width="2"/><path d="M50 14V86M14 50H86" stroke="#ead9b0" stroke-width="2.5"/><circle cx="50" cy="50" r="10" fill="none" stroke="#e0603a" stroke-width="3"/><circle cx="50" cy="50" r="2.5" fill="#e0603a"/></svg>');
+const T2=[
+{n:'Moose',p:()=>neck('#33231a',22,58)+mir('<path d="M42 46L29 42L15 40L5 30L12 28L3 19L13 18L9 8L19 13L22 3L29 13L35 8L38 21L42 33Z" fill="#d9c9a0" stroke="#8a7550" stroke-width="1.4" stroke-linejoin="round"/>')+mir('<ellipse cx="27" cy="52" rx="10" ry="5" transform="rotate(-18 27 52)" fill="#5a3d2b"/><ellipse cx="27" cy="52" rx="6" ry="2.6" transform="rotate(-18 27 52)" fill="#8b6a52"/>')+hd('#5a3d2b',13,10,90)+'<ellipse cx="50" cy="84" rx="12" ry="9" fill="#3b281c"/>'+mir('<ellipse cx="44" cy="84" rx="2.4" ry="3" fill="#120a06"/>')+eyes(58,9,'#120a06')+'<path d="M46 92Q50 106 54 92Z" fill="#33231a"/>'},
+{n:'Bighorn Sheep',p:()=>neck('#a98c66',20,58)+mir('<path d="M42 47C26 40 11 46 12 63C13 79 33 80 38 68C40 61 34 56 29 60" fill="none" stroke="#d9c9a0" stroke-width="11" stroke-linecap="round"/><path d="M42 47C26 40 11 46 12 63C13 79 33 80 38 68C40 61 34 56 29 60" fill="none" stroke="#6b5a3a" stroke-width="11" stroke-dasharray="1.2 5.8"/>')+mir('<ellipse cx="31" cy="52" rx="8" ry="3.4" transform="rotate(18 31 52)" fill="#a98c66"/>')+hd('#b99a72',13,8,90)+'<ellipse cx="50" cy="80" rx="10" ry="9" fill="#efe6d2"/><ellipse cx="50" cy="87" rx="5" ry="3.4" fill="#2b1d14"/>'+eyes(58,8)},
+{n:'Pronghorn',p:()=>neck('#c98a4b',17,58)+'<path d="M36 78Q50 90 64 78L66 90Q50 100 34 90Z" fill="#f6efe2"/>'+mir('<path d="M44 47L41 22Q40 12 32 9" fill="none" stroke="#2b2220" stroke-width="4.5" stroke-linecap="round"/><path d="M41 31L33 26" fill="none" stroke="#2b2220" stroke-width="4" stroke-linecap="round"/><ellipse cx="33" cy="42" rx="4.5" ry="10" transform="rotate(-18 33 42)" fill="#c98a4b"/><ellipse cx="33" cy="42" rx="2" ry="6.5" transform="rotate(-18 33 42)" fill="#8a5a2e"/>')+hd('#c98a4b',12,7,90)+mir('<ellipse cx="41" cy="72" rx="5" ry="9" fill="#f6efe2"/><path d="M38 58Q35 66 38 74Q41 66 40 58Z" fill="#2b2220"/>')+'<ellipse cx="50" cy="87" rx="6" ry="3.8" fill="#1b0f08"/>'+eyes(55,9)},
+{n:'Black Bear',p:()=>mir('<circle cx="27" cy="32" r="12" fill="#3a302b"/><circle cx="27" cy="32" r="6" fill="#8a6a4a"/>')+'<ellipse cx="50" cy="58" rx="31" ry="29" fill="#3a302b"/><ellipse cx="50" cy="70" rx="15" ry="12" fill="#b38a5e"/><ellipse cx="50" cy="64" rx="6" ry="4.5" fill="#15100d"/><path d="M50 68V74M44 76Q50 80 56 76" stroke="#15100d" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="38" cy="50" r="3" fill="#e8dcc0"/><circle cx="62" cy="50" r="3" fill="#e8dcc0"/><circle cx="38" cy="50" r="1.6" fill="#15100d"/><circle cx="62" cy="50" r="1.6" fill="#15100d"/>'},
+{n:'Mountain Goat',p:()=>'<path d="M28 58L22 70L30 69L24 84L34 80L32 98L42 92L50 102L58 92L68 98L66 80L76 84L70 69L78 70L72 58Q50 46 28 58Z" fill="#f2efe6" stroke="#b9b2a0" stroke-width="1.5" stroke-linejoin="round"/>'+mir('<path d="M42 46Q39 30 33 18" fill="none" stroke="#1d1612" stroke-width="6" stroke-linecap="round"/><ellipse cx="30" cy="52" rx="8" ry="3.4" transform="rotate(22 30 52)" fill="#f2efe6" stroke="#b9b2a0" stroke-width="1"/>')+hd('#f6f3ea',12,7,88)+'<path d="M44 86Q50 112 56 86Z" fill="#f6f3ea" stroke="#b9b2a0" stroke-width="1.2"/><ellipse cx="50" cy="83" rx="5" ry="3.4" fill="#2b2220"/>'+eyes(57,8,'#1b0f08',2.7)},
+{n:'Wolf',p:()=>neck('#6f7175',22,60)+mir('<path d="M33 50L25 17L47 38Z" fill="#7c7e83" stroke="#4a4b4f" stroke-width="1.2" stroke-linejoin="round"/><path d="M33 46L29 26L42 38Z" fill="#c9a89a"/>')+'<path d="M30 54Q34 40 50 37Q66 40 70 54L78 66L68 66L74 78L62 74Q56 90 50 96Q44 90 38 74L26 78L32 66L22 66Z" fill="#8d8f93"/><path d="M38 40Q50 33 62 40Q56 52 50 50Q44 52 38 40Z" fill="#5d5f64"/><path d="M40 66Q50 60 60 66Q58 82 50 90Q42 82 40 66Z" fill="#dcd8ce"/><ellipse cx="50" cy="90" rx="5" ry="3.6" fill="#15100d"/>'+mir('<ellipse cx="40" cy="55" rx="4" ry="2.4" transform="rotate(20 40 55)" fill="#e8b030"/><circle cx="40" cy="55" r="1.4" fill="#15100d"/>')},
+{n:'Wild Turkey',p:()=>[-56,-42,-28,-14,0,14,28,42,56].map(a=>'<g transform="rotate('+a+' 50 74)"><ellipse cx="50" cy="44" rx="7" ry="26" fill="#6b4423"/><ellipse cx="50" cy="20" rx="7" ry="5" fill="#d9b36a"/></g>').join('')+'<ellipse cx="50" cy="92" rx="30" ry="18" fill="#5a3a1c"/><path d="M42 86Q50 62 58 86Z" fill="#9aa8b8"/><circle cx="50" cy="56" r="10" fill="#7fb0d6"/><path d="M50 49Q55 53 53 62Q50 56 50 49Z" fill="#c0392b"/><path d="M46 62L50 72L54 62Z" fill="#e0b04a"/><ellipse cx="50" cy="70" rx="3.5" ry="7" fill="#c0392b"/><circle cx="45" cy="54" r="2" fill="#1b0f08"/><circle cx="55" cy="54" r="2" fill="#1b0f08"/>'},
+{n:'Caribou',p:()=>'<path d="M26 58Q34 50 50 50Q66 50 74 58L70 76L74 90L62 86L56 102H44L38 86L26 90L30 76Z" fill="#ece6d8" stroke="#bdb5a0" stroke-width="1.2" stroke-linejoin="round"/>'+ant('M43 45Q24 40 27 16Q29 6 38 9M29 25L17 22M33 14L38 3M27 33L17 38M40 33L47 22',3.5)+'<path d="M44 44Q40 34 46 30L50 40Z" fill="#ead9b0" stroke="#b9a578" stroke-width="1"/>'+mir('<ellipse cx="29" cy="51" rx="9" ry="4.2" transform="rotate(-22 29 51)" fill="#8a7a67"/>')+hd('#9a8b78',13,9,89)+'<ellipse cx="50" cy="84" rx="9" ry="7" fill="#ded6c6"/><ellipse cx="50" cy="88" rx="5" ry="3.3" fill="#1b0f08"/>'+eyes(57,9)}
+];
+T2.forEach(t=>SV.push('<svg viewBox="0 0 100 100" role="img" aria-label="'+t.n+'"><g transform="translate(50 52) scale(.95) translate(-50 -50)">'+t.p()+'</g></svg>'));
+SV.push('<svg viewBox="0 0 100 100" role="img" aria-label="Mega Scope"><circle cx="50" cy="50" r="42" fill="#2a1a05" stroke="#ffd24a" stroke-width="8"/><circle cx="50" cy="50" r="30" fill="#40250a" stroke="#e0603a" stroke-width="3"/><path d="M50 4V96M4 50H96" stroke="#ffe9a8" stroke-width="3"/><circle cx="50" cy="50" r="12" fill="none" stroke="#ffd24a" stroke-width="3"/><circle cx="50" cy="50" r="4" fill="#e0603a"/></svg>');
+const spawn=()=>sv.up.scope&&Math.random()<[0,.03,.05,.08][sv.up.scope]?6:rnd();
+const RANKS=['Tenderfoot','Greenhorn','Tracker','Trapper','Outfitter','Head Guide','Master Hunter','Lodge Legend'];
+let L=1,score=0,moves=0,goal=0,busy=true,sel=null,cs=48,kinds=5,g=[],st=null;
+const board=$('#board'),rnd=()=>pool[Math.floor(Math.random()*pool.length)];
+let pool=[0,1,2,3,4];
+
+function sizeUp(){
+  const w=Math.min(window.innerWidth-24,480,Math.max(260,window.innerHeight*.58));
+  cs=Math.floor((w-22)/N);
+  const bw=cs*N;
+  board.style.width=board.style.height=bw+'px';
+  board.style.backgroundSize=cs*2+'px '+cs*2+'px';
+  $('#wrap').style.setProperty('--w',(bw+22)+'px');
+  g.forEach((o,i)=>{if(o){o.el.style.width=o.el.style.height=cs+'px';put(o,i/N|0,i%N,true)}});
+}
+function put(o,r,c,inst){const e=o.el;if(inst)e.style.transition='none';e.style.transform='translate('+c*cs+'px,'+r*cs+'px)';if(inst){e.offsetWidth;e.style.transition=''}}
+function mk(t,r,c){const el=document.createElement('div');el.className='tile'+(t===6?' scope':t===15?' scope mega':'');el.innerHTML=SV[t];el.style.width=el.style.height=cs+'px';board.appendChild(el);const o={t,el};put(o,r,c,true);return o}
+function scan(tt){
+  const s=new Set();let b=0;
+  for(const h of[1,0])for(let i=0;i<N;i++){
+    const id=x=>h?i*N+x:x*N+i;let j=0;
+    while(j<N){const v=tt[id(j)];let k=j;while(k+1<N&&tt[id(k+1)]===v)k++;
+      if(v!=null&&v!==6&&v!==15&&k-j>=2){for(let x=j;x<=k;x++)s.add(id(x));b+=(k-j-2)*30}j=k+1}
+  }
+  return{s,b};
+}
+const tt=()=>g.map(o=>o&&o.t);
+function hasMove(a){
+  for(let i=0;i<N*N;i++)for(const j of[i%N<N-1?i+1:-1,i+N<N*N?i+N:-1]){
+    if(j<0)continue;const b=a.slice();[b[i],b[j]]=[b[j],b[i]];if(scan(b).s.size||scopePair(b))return true}
+  return false;
+}
+function genTypes(){
+  let a;
+  do{a=[];for(let i=0;i<N*N;i++){let t,n=0;do{t=rnd();n++}while(n<20&&((i%N>=2&&a[i-1]===t&&a[i-2]===t)||(i>=2*N&&a[i-N]===t&&a[i-2*N]===t)));a.push(t)}}while(scan(a).s.size||!hasMove(a));
+  return a;
+}
+function hud(){
+  $('#rank').textContent=RANKS[Math.min(doneStates(),7)];$('#loc').textContent=units(cur.ab)[cur.u];
+  $('#moves').textContent=moves;$('#best').textContent=sv.pelts;
+  $('#fill').style.width=Math.min(100,score/goal*100)+'%';
+  $('#goal').textContent='Goal: '+score+' / '+goal;
+}
+function begin(){
+  busy=true;sel=null;score=0;
+  board.querySelectorAll('.tile').forEach(e=>e.remove());
+  const a=genTypes();g=a.map((t,i)=>mk(t,(i/N|0)-N,i%N));
+  hud();$('#ov').classList.remove('on');sizeUp();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{g.forEach((o,i)=>put(o,i/N|0,i%N))}));
+  setTimeout(()=>{busy=false},400);
+}
+function say(t){if(!t)return;const e=$('#say');e.textContent=t;e.classList.remove('show');e.offsetWidth;e.classList.add('show')}
+function swp(a,b){[g[a],g[b]]=[g[b],g[a]];put(g[a],a/N|0,a%N);put(g[b],b/N|0,b%N)}
+async function resolve(){
+  let combo=0;
+  for(;;){
+    if(await mergeScopes())continue;
+    const{s,b}=scan(tt());if(!s.size)break;combo++;
+    let sc2=0;[...s].forEach(i=>{[i-N,i+N,i%N?i-1:-1,i%N<N-1?i+1:-1].forEach(n=>{if(n>=0&&n<N*N&&g[n]&&(g[n].t===6||g[n].t===15)&&!s.has(n)){const ty=g[i].t,mg=g[n].t===15;sc2++;s.add(n);g.forEach((o,m)=>{if(o&&o.t===ty)s.add(m)});if(mg){const r0=n/N|0,c0=n%N;for(let q=0;q<N;q++){s.add(r0*N+q);s.add(q*N+c0)}}}})});
+    score+=(s.size*10+b)*combo;
+    say(combo>=4?'Trophy bag!':combo===3?'Bullseye!':combo===2?'Nice shot!':b?'Big run!':'');if(sc2)say('Scope shot!');
+    hud();
+    s.forEach(i=>g[i].el.classList.add('pop'));await sleep(260);
+    s.forEach(i=>{g[i].el.remove();g[i]=null});
+    for(let c=0;c<N;c++){
+      let w=N-1;
+      for(let r=N-1;r>=0;r--){if(g[r*N+c]){if(w!==r){g[w*N+c]=g[r*N+c];g[r*N+c]=null;put(g[w*N+c],w,c)}w--}}
+      const k=w+1;
+      for(let r=w;r>=0;r--){g[r*N+c]=mk(spawn(),r-k,c);put(g[r*N+c],r,c)}
+    }
+    await sleep(340);
+  }
+  if(!hasMove(tt())){
+    say('Barkeep shuffles');
+    let a;do{a=tt().sort(()=>Math.random()-.5)}while(scan(a).s.size||!hasMove(a));
+    g.forEach((o,i)=>{o.t=a[i];o.el.innerHTML=SV[a[i]];o.el.classList.toggle('scope',a[i]===6||a[i]===15);o.el.classList.toggle('mega',a[i]===15)});await sleep(300);
+  }
+}
+async function trySwap(a,b){
+  busy=true;swp(a,b);await sleep(230);
+  if(!scan(tt()).s.size&&!scopePair(tt())){swp(a,b);await sleep(230);busy=false;return}
+  moves--;hud();await resolve();
+  if(score>=goal)return end(true);
+  if(moves<=0)return end(false);
+  busy=false;
+}
+function endUnused(win){
+  const ov=$('#ov');
+  if(win){
+    if(L+1>best){best=L+1;try{localStorage.setItem('antler-best',best)}catch(e){}}
+    $('#ovt').textContent='Round’s on the house!';
+    $('#ovp').textContent='Level '+L+' cleared with '+score+' points and '+moves+' moves to spare. Next up: '+RANKS[Math.min(L+1,RANKS.length)-1]+'.';
+    $('#ovb').textContent='Next level';$('#ovb').onclick=()=>startLevel(L+1);
+  }else{
+    $('#ovt').textContent='Last call';
+    $('#ovp').textContent='Out of moves at '+score+' of '+goal+'. The barkeep says give it another go.';
+    $('#ovb').textContent='Try again';$('#ovb').onclick=()=>startLevel(L);
+  }
+  hud();ov.classList.add('on');
+}
+function cellAt(e){const b=board.getBoundingClientRect();return{r:Math.min(N-1,Math.max(0,Math.floor((e.clientY-b.top)/cs))),c:Math.min(N-1,Math.max(0,Math.floor((e.clientX-b.left)/cs)))}}
+const setSel=i=>{clearSel();sel=i;g[i].el.classList.add('sel')};
+function clearSel(){if(sel!=null&&g[sel])g[sel].el.classList.remove('sel');sel=null}
+const adj=(a,b)=>Math.abs((a/N|0)-(b/N|0))+Math.abs(a%N-b%N)===1;
+board.addEventListener('pointerdown',e=>{if(busy)return;st={...cellAt(e),x:e.clientX,y:e.clientY}});
+board.addEventListener('pointermove',e=>{
+  if(!st||busy)return;
+  const dx=e.clientX-st.x,dy=e.clientY-st.y;
+  if(Math.hypot(dx,dy)>cs*.4){
+    let r=st.r,c=st.c;if(Math.abs(dx)>Math.abs(dy))c+=dx>0?1:-1;else r+=dy>0?1:-1;
+    const s0=st;st=null;clearSel();
+    if(r>=0&&r<N&&c>=0&&c<N)trySwap(s0.r*N+s0.c,r*N+c);
+  }
+});
+board.addEventListener('pointerup',()=>{
+  if(!st||busy){st=null;return}
+  const i=st.r*N+st.c;st=null;
+  if(sel==null)setSel(i);
+  else if(sel===i)clearSel();
+  else if(adj(sel,i)){const a=sel;clearSel();trySwap(a,i)}
+  else setSel(i);
+});
+board.addEventListener('pointercancel',()=>{st=null});
+window.addEventListener('resize',sizeUp);
+const SD='AK:Alaska:0:0,ME:Maine:11:0,WI:Wisconsin:5:1,MI:Michigan:7:1,VT:Vermont:10:1,NH:New Hampshire:11:1,WA:Washington:0:2,ID:Idaho:1:2,MT:Montana:2:2,ND:North Dakota:3:2,MN:Minnesota:4:2,IL:Illinois:5:2,IN:Indiana:6:2,OH:Ohio:7:2,PA:Pennsylvania:8:2,NY:New York:9:2,MA:Massachusetts:10:2,RI:Rhode Island:11:2,OR:Oregon:0:3,NV:Nevada:1:3,WY:Wyoming:2:3,SD:South Dakota:3:3,IA:Iowa:4:3,MO:Missouri:5:3,KY:Kentucky:6:3,WV:West Virginia:7:3,VA:Virginia:8:3,NJ:New Jersey:9:3,CT:Connecticut:10:3,CA:California:0:4,UT:Utah:1:4,CO:Colorado:2:4,NE:Nebraska:3:4,KS:Kansas:4:4,AR:Arkansas:5:4,TN:Tennessee:6:4,NC:North Carolina:7:4,MD:Maryland:8:4,DE:Delaware:9:4,AZ:Arizona:1:5,NM:New Mexico:2:5,TX:Texas:3:5,OK:Oklahoma:4:5,LA:Louisiana:5:5,MS:Mississippi:6:5,AL:Alabama:7:5,GA:Georgia:8:5,SC:South Carolina:9:5,HI:Hawaii:0:6,FL:Florida:8:6';
+const ST={};SD.split(',').forEach(s=>{const p=s.split(':');ST[p[0]]={n:p[1],c:+p[2],r:+p[3]}});
+const ORDER='CO WY MT ID UT NM AZ NV OR WA CA ND SD NE KS OK TX MN IA MO AR LA WI IL MI IN OH KY TN MS AL GA FL SC NC VA WV PA NY NJ MD DE CT RI MA VT NH ME AK HI'.split(' ');
+// Real hunting units go here, e.g. UNITS.CO=['GMU 12','GMU 61',...]; any state left out gets 3 placeholder units.
+const UNITS={},UPOS={};
+UNITS.CO=["GMU 1 (Moffat)", "GMU 2 (Moffat)", "GMU 3 (Moffat)", "GMU 4 (Moffat & Routt)", "GMU 5 (Moffat & Routt)", "GMU 6 (Jackson)", "GMU 7 (Larimer)", "GMU 8 (Larimer)", "GMU 9 (Larimer & Weld)", "GMU 10 (Moffat & Rio Blanco)", "GMU 11 (Moffat & Rio Blanco)", "GMU 12 (Moffat, Routt, Rio Blanco & Garfield)", "GMU 13 (Moffat & Routt)", "GMU 14 (Routt & Grand)", "GMU 15 (Routt, Grand & Eagle)", "GMU 16 (Jackson)", "GMU 17 (Jackson)", "GMU 18 (Grand)", "GMU 19 (Larimer)", "GMU 20 (Larimer, Boulder & Weld)", "GMU 21 (Rio Blanco & Garfield)", "GMU 22 (Rio Blanco & Garfield)", "GMU 23 (Rio Blanco & Garfield)", "GMU 24 (Rio Blanco & Garfield)", "GMU 25 (Garfield & Eagle)", "GMU 26 (Garfield, Eagle & Routt)", "GMU 27 (Grand, Routt & Jackson)", "GMU 28 (Grand)", "GMU 29 (Boulder, Jefferson & Gilpin)", "GMU 30 (Garfield & Mesa)", "GMU 31 (Mesa, Garfield & Rio Blanco)", "GMU 32 (Garfield)", "GMU 33 (Garfield & Rio Blanco)", "GMU 34 (Garfield & Eagle)", "GMU 35 (Eagle)", "GMU 36 (Eagle)", "GMU 37 (Summit & Grand)", "GMU 38 (Gilpin, Boulder, Clear Creek & Jefferson)", "GMU 39 (Jefferson, Clear Creek & Park)", "GMU 40 (Mesa)", "GMU 41 (Mesa & Delta)", "GMU 42 (Mesa & Garfield)", "GMU 43 (Garfield, Pitkin, Eagle & Gunnison)", "GMU 44 (Eagle)", "GMU 45 (Eagle & Pitkin)", "GMU 46 (Clear Creek, Park & Jefferson)", "GMU 47 (Eagle & Pitkin)", "GMU 48 (Lake & Chaffee)", "GMU 49 (Lake, Park & Chaffee)", "GMU 50 (Park)", "GMU 51 (Douglas)", "GMU 52 (Delta)", "GMU 53 (Delta & Gunnison)", "GMU 54 (Gunnison)", "GMU 55 (Gunnison)", "GMU 56 (Chaffee)", "GMU 57 (Chaffee, Park & Fremont)", "GMU 58 (Fremont & Park)", "GMU 59 (Pueblo, Fremont, El Paso & Teller)", "GMU 60 (Mesa & Montrose)", "GMU 61 (Mesa, Montrose, Ouray & San Miguel)", "GMU 62 (Delta, Mesa, Montrose & Ouray)", "GMU 63 (Delta, Gunnison & Montrose)", "GMU 64 (Delta & Montrose)", "GMU 65 (Gunnison, Hinsdale, Montrose & Ouray)", "GMU 66 (Gunnison, Hinsdale & Saguache)", "GMU 67 (Gunnison, Hinsdale & Saguache)", "GMU 68 (Saguache)", "GMU 69 (Custer & Fremont)", "GMU 70 (Dolores, Montrose & San Miguel)", "GMU 71 (Dolores & Montezuma)", "GMU 72 (Dolores & Montezuma)", "GMU 73 (Montezuma)", "GMU 74 (Las Plata & San Juan)", "GMU 75 (La Plata & San Juan)", "GMU 76 (Hinsdale, Mineral, Rio Grande, Saguache & San Juan)", "GMU 77 (Archuleta, Hinsdale, La Plata & Mineral)", "GMU 78 (Archuleta, Conejos, Mineral & Rio Grande)", "GMU 79 (Mineral, Rio Grande & Saguache)", "GMU 80 (Alamosa, Conejos, Mineral & Rio Grande)", "GMU 81 (Alamosa, Archuleta, Conejos & Rio Grande)", "GMU 82 (Alamosa & Saguache)", "GMU 83 (Alamosa, Costilla & Huerfano)", "GMU 84 (Custer, Fremont, Herfano & Pueblo)", "GMU 85 (Huerfano & Las Animas)", "GMU 86 (Fremont, Custer & Chaffee)", "GMU 87 (Larimer & Weld)", "GMU 88 (Weld)", "GMU 89 (Weld & Logan)", "GMU 90 (Logan & Sedgwick)", "GMU 91 (Logan)", "GMU 92 (Logan & Sedgwick)", "GMU 93 (Logan, Sedgwick & Phillips)", "GMU 94 (Larimer, Adams & Weld)", "GMU 95 (Weld, Logan, Morgan & Washington)", "GMU 96 (Logan, Washington & Morgan)", "GMU 97 (Logan, Washington & Morgan)", "GMU 98 (Logan, Phillips, Yuma & Washington)", "GMU 99 (Weld, Morgan & Adams)", "GMU 100 (Washington & Morgan)", "GMU 101 (Washington & Yuma)", "GMU 102 (Washington & Yuma)", "GMU 103 (Yuma)", "GMU 104 (Denver, Adams, Arapahoe, Douglas & Elbert)", "GMU 105 (Adams, Arapahoe & Elbert)", "GMU 106 (Arapahoe, Elbert, Washington & Lincoln)", "GMU 107 (Washington, Lincoln & Kit Carson)", "GMU 109 (Washington, Yuma & Kit Carson)", "GMU 110 (El Paso)", "GMU 111 (El Paso, Lincoln & Elbert)", "GMU 112 (Lincoln)", "GMU 113 (Lincoln & Cheyenne)", "GMU 114 (Lincoln, Kit Carson & Cheyenne)", "GMU 115 (Kit Carson & Cheyenne)", "GMU 116 (Kit Carson & Cheyenne)", "GMU 117 (Kit Carson & Cheyenne)", "GMU 118 (El Paso)", "GMU 119 (El Paso & Lincoln)", "GMU 120 (Lincoln, Crowley & Kiowa)", "GMU 121 (Cheyenne, Lincoln & Kiowa)", "GMU 122 (Cheyenne & Kiowa)", "GMU 123 (El Paso & Pueblo)", "GMU 124 (Crowley & Pueblo)", "GMU 125 (Crowley, Kiowa, Bent & Otero)", "GMU 126 (Kiowa, Bent & Prowers)", "GMU 127 (Kiowa & Prowers)", "GMU 128 (Pueblo, Huerfano, Las Animas & Otero)", "GMU 129 (Crowley, Otero Co. & Pueblo)", "GMU 130 (Otero & Bent)", "GMU 131 (Routt & Rio Blanco)", "GMU 132 (Prowers)", "GMU 133 (Huerfano, Pueblo & Las Animas)", "GMU 134 (Las Animas)", "GMU 135 (Las Animas, Pueblo & Otero)", "GMU 136 (Otero, Bent & Las Animas)", "GMU 137 (Las Animas & Baca)", "GMU 138 (Baca)", "GMU 139 (Baca)", "GMU 140 (Las Animas)", "GMU 141 (Las Animas)", "GMU 142 (Las Animas)", "GMU 143 (Las Animas)", "GMU 144 (Baca)", "GMU 145 (Baca)", "GMU 146 (Bent & Prowers)", "GMU 147 (Las Animas)", "GMU 161 (Jackson)", "GMU 171 (Jackson)", "GMU 181 (Grand)", "GMU 191 (Larimer)", "GMU 201 (Moffat)", "GMU 211 (Moffat & Rio Blanco)", "GMU 214 (Routt)", "GMU 231 (Routt, Rio Blanco & Garfield)", "GMU 301 (Moffat)", "GMU 361 (Eagle & Grand)", "GMU 371 (Summit)", "GMU 391 (Jefferson)", "GMU 411 (Mesa & Delta)", "GMU 421 (Mesa & Garfield)", "GMU 431 (Pitkin)", "GMU 441 (Moffat & Routt)", "GMU 444 (Eagle, Garfield & Pitkin)", "GMU 461 (Jefferson & Park)", "GMU 471 (Pitkin)", "GMU 481 (Chaffee)", "GMU 500 (Park)", "GMU 501 (Park & Jefferson)", "GMU 511 (Teller, El Paso & Park)", "GMU 512 (El Paso)", "GMU 521 (Gunnison & Delta)", "GMU 551 (Gunnison & Saguache)", "GMU 561 (Chaffee & Saguache)", "GMU 581 (Park, Teller & Fremont)", "GMU 591 (Pueblo, Fremont & El Paso)", "GMU 681 (Saguache)", "GMU 682 (Saguache)", "GMU 691 (Custer & Fremont)", "GMU 711 (Dolores, Montezuma & San Miguel)", "GMU 741 (La Plata)", "GMU 751 (Archuleta, Hinsdale, La Plata & San Juan)", "GMU 771 (Archuelta)", "GMU 791 (Alamosa, Rio Grande & Saguache)", "GMU 851 (Costilla & Las Animas)", "GMU 861 (Huerfano)", "GMU 951 (Weld & Morgan)"];
+UPOS.CO=[[0.07, 0.05], [0.12, 0.05], [0.12, 0.14], [0.633, 0.517], [0.57, 0.543], [0.432, 0.104], [0.94, 0.34], [0.94, 0.34], [0.94, 0.34], [0.661, 0.449], [0.565, 0.434], [0.576, 0.475], [0.508, 0.295], [0.759, 0.739], [0.787, 0.71], [0.362, 0.077], [0.415, 0.103], [0.416, 0.159], [0.94, 0.34], [0.94, 0.34], [0.031, 0.235], [0.107, 0.248], [0.191, 0.21], [0.222, 0.292], [0.277, 0.259], [0.499, 0.487], [0.595, 0.424], [0.477, 0.478], [0.561, 0.292], [0.023, 0.34], [0.093, 0.343], [0.184, 0.254], [0.209, 0.272], [0.211, 0.277], [0.503, 0.515], [0.37, 0.285], [0.44, 0.325], [0.542, 0.259], [0.511, 0.292], [0.02, 0.453], [0.099, 0.436], [0.205, 0.35], [0.268, 0.383], [0.495, 0.503], [0.385, 0.339], [0.485, 0.332], [0.322, 0.383], [0.481, 0.609], [0.441, 0.485], [0.462, 0.406], [0.563, 0.392], [0.529, 0.473], [0.234, 0.484], [0.327, 0.601], [0.278, 0.65], [0.4, 0.541], [0.496, 0.549], [0.482, 0.535], [0.574, 0.543], [0.02, 0.564], [0.095, 0.603], [0.125, 0.545], [0.299, 0.611], [0.499, 0.508], [0.297, 0.61], [0.259, 0.631], [0.302, 0.623], [0.37, 0.681], [0.54, 0.613], [0.07, 0.659], [0.111, 0.746], [0.02, 0.795], [0.066, 0.817], [0.15, 0.774], [0.497, 0.496], [0.276, 0.726], [0.32, 0.612], [0.307, 0.847], [0.363, 0.729], [0.395, 0.839], [0.434, 0.768], [0.476, 0.716], [0.522, 0.856], [0.585, 0.652], [0.593, 0.903], [0.478, 0.631], [0.94, 0.34], [0.94, 0.34], [0.915, 0.347], [0.875, 0.02], [0.84, 0.047], [0.924, 0.02], [0.958, 0.044], [0.943, 0.318], [0.94, 0.34], [0.717, 0.145], [0.835, 0.13], [0.917, 0.122], [0.94, 0.34], [0.812, 0.229], [0.912, 0.207], [0.973, 0.241], [0.98, 0.284], [0.632, 0.304], [0.692, 0.342], [0.745, 0.333], [0.811, 0.328], [0.952, 0.34], [0.659, 0.457], [0.727, 0.451], [0.777, 0.444], [0.811, 0.466], [0.829, 0.424], [0.853, 0.406], [0.911, 0.428], [0.813, 0.404], [0.651, 0.531], [0.728, 0.526], [0.779, 0.551], [0.737, 0.472], [0.946, 0.527], [0.669, 0.59], [0.741, 0.598], [0.524, 0.483], [0.883, 0.632], [0.968, 0.624], [0.675, 0.688], [0.733, 0.68], [0.501, 0.486], [0.484, 0.505], [0.966, 0.709], [0.54, 0.78], [0.439, 0.939], [0.541, 0.781], [0.515, 0.903], [0.612, 0.874], [0.904, 0.8], [0.98, 0.808], [0.688, 0.899], [0.709, 0.871], [0.515, 0.903], [0.515, 0.903], [0.903, 0.875], [0.98, 0.891], [0.944, 0.716], [0.397, 0.898], [0.372, 0.02], [0.414, 0.085], [0.38, 0.148], [0.94, 0.34], [0.04, 0.1], [0.492, 0.435], [0.054, 0.255], [0.484, 0.505], [0.633, 0.517], [0.399, 0.302], [0.402, 0.276], [0.561, 0.292], [0.133, 0.479], [0.181, 0.406], [0.297, 0.41], [0.633, 0.517], [0.514, 0.518], [0.511, 0.359], [0.334, 0.429], [0.506, 0.631], [0.456, 0.35], [0.486, 0.431], [0.561, 0.434], [0.603, 0.451], [0.302, 0.623], [0.3, 0.675], [0.424, 0.559], [0.508, 0.552], [0.601, 0.554], [0.407, 0.623], [0.427, 0.699], [0.507, 0.609], [0.045, 0.74], [0.127, 0.882], [0.211, 0.801], [0.24, 0.891], [0.434, 0.771], [0.596, 0.903], [0.506, 0.653], [0.94, 0.34]];
+
+UNITS.WY=["Deer Area 1", "Deer Area 2", "Deer Area 3", "Deer Area 4", "Deer Area 5", "Deer Area 6", "Deer Area 7", "Deer Area 8", "Deer Area 9", "Deer Area 10", "Deer Area 11", "Deer Area 12", "Deer Area 13", "Deer Area 14", "Deer Area 15", "Deer Area 17", "Deer Area 18", "Deer Area 19", "Deer Area 21", "Deer Area 22", "Deer Area 23", "Deer Area 24", "Deer Area 25", "Deer Area 26", "Deer Area 27", "Deer Area 28", "Deer Area 29", "Deer Area 30", "Deer Area 31", "Deer Area 32", "Deer Area 33", "Deer Area 34", "Deer Area 35", "Deer Area 36", "Deer Area 37", "Deer Area 39", "Deer Area 40", "Deer Area 41", "Deer Area 46", "Deer Area 47", "Deer Area 50", "Deer Area 51", "Deer Area 52", "Deer Area 53", "Deer Area 59", "Deer Area 60", "Deer Area 61", "Deer Area 64", "Deer Area 65", "Deer Area 66", "Deer Area 70", "Deer Area 74", "Deer Area 75", "Deer Area 76", "Deer Area 77", "Deer Area 78", "Deer Area 79", "Deer Area 80", "Deer Area 81", "Deer Area 82", "Deer Area 84", "Deer Area 87", "Deer Area 88", "Deer Area 89", "Deer Area 90", "Deer Area 92", "Deer Area 94", "Deer Area 96", "Deer Area 97", "Deer Area 98", "Deer Area 100", "Deer Area 101", "Deer Area 102", "Deer Area 105", "Deer Area 106", "Deer Area 109", "Deer Area 110", "Deer Area 111", "Deer Area 112", "Deer Area 113", "Deer Area 114", "Deer Area 115", "Deer Area 116", "Deer Area 117", "Deer Area 118", "Deer Area 119", "Deer Area 120", "Deer Area 121", "Deer Area 122", "Deer Area 123", "Deer Area 124", "Deer Area 125", "Deer Area 127", "Deer Area 128", "Deer Area 130", "Deer Area 131", "Deer Area 132", "Deer Area 133", "Deer Area 134", "Deer Area 135", "Deer Area 138", "Deer Area 139", "Deer Area 140", "Deer Area 141", "Deer Area 142", "Deer Area 143", "Deer Area 144", "Deer Area 145", "Deer Area 148", "Deer Area 149", "Deer Area 150", "Deer Area 151", "Deer Area 152", "Deer Area 153", "Deer Area 154", "Deer Area 155", "Deer Area 156", "Deer Area 157", "Deer Area 160", "Deer Area 163", "Deer Area 164", "Deer Area 165", "Deer Area 168", "Deer Area 169", "Deer Area 171"];
+UPOS.WY=[[0.898, 0.056], [0.96, 0.079], [0.905, 0.159], [0.98, 0.171], [0.939, 0.194], [0.976, 0.25], [0.931, 0.278], [0.887, 0.266], [0.962, 0.336], [0.856, 0.392], [0.955, 0.4], [0.98, 0.477], [0.95, 0.537], [0.877, 0.503], [0.96, 0.78], [0.765, 0.111], [0.842, 0.108], [0.757, 0.281], [0.841, 0.257], [0.768, 0.458], [0.656, 0.055], [0.57, 0.066], [0.532, 0.084], [0.676, 0.147], [0.623, 0.167], [0.594, 0.198], [0.675, 0.276], [0.618, 0.26], [0.691, 0.378], [0.589, 0.327], [0.627, 0.347], [0.625, 0.463], [0.546, 0.384], [0.465, 0.432], [0.45, 0.356], [0.501, 0.356], [0.551, 0.299], [0.504, 0.225], [0.551, 0.173], [0.491, 0.163], [0.496, 0.092], [0.467, 0.114], [0.448, 0.086], [0.452, 0.037], [0.862, 0.859], [0.858, 0.946], [0.851, 0.98], [0.801, 0.731], [0.796, 0.613], [0.689, 0.613], [0.662, 0.728], [0.735, 0.847], [0.72, 0.897], [0.739, 0.959], [0.782, 0.98], [0.677, 0.964], [0.643, 0.855], [0.594, 0.896], [0.639, 0.98], [0.541, 0.957], [0.527, 0.862], [0.577, 0.72], [0.648, 0.546], [0.594, 0.557], [0.479, 0.526], [0.32, 0.589], [0.383, 0.637], [0.472, 0.672], [0.508, 0.613], [0.498, 0.774], [0.437, 0.926], [0.346, 0.922], [0.276, 0.948], [0.26, 0.027], [0.219, 0.066], [0.278, 0.088], [0.19, 0.141], [0.242, 0.142], [0.232, 0.197], [0.278, 0.182], [0.209, 0.273], [0.18, 0.23], [0.299, 0.226], [0.266, 0.264], [0.333, 0.264], [0.333, 0.311], [0.375, 0.355], [0.316, 0.064], [0.375, 0.078], [0.419, 0.04], [0.409, 0.143], [0.405, 0.229], [0.407, 0.309], [0.22, 0.365], [0.275, 0.656], [0.315, 0.772], [0.164, 0.946], [0.046, 0.961], [0.08, 0.85], [0.086, 0.744], [0.214, 0.637], [0.208, 0.537], [0.181, 0.497], [0.175, 0.436], [0.124, 0.531], [0.122, 0.632], [0.062, 0.521], [0.031, 0.556], [0.132, 0.264], [0.039, 0.286], [0.049, 0.364], [0.034, 0.416], [0.086, 0.427], [0.094, 0.477], [0.124, 0.456], [0.115, 0.383], [0.132, 0.336], [0.386, 0.47], [0.391, 0.57], [0.588, 0.376], [0.483, 0.295], [0.338, 0.171], [0.054, 0.905], [0.648, 0.404], [0.313, 0.45]];
+UNITS.MT=["HD 100", "HD 101", "HD 103", "HD 104", "HD 110", "HD 120", "HD 121", "HD 122", "HD 123", "HD 124", "HD 130", "HD 140", "HD 141", "HD 150", "HD 170", "HD 200", "HD 201", "HD 202", "HD 204", "HD 210", "HD 211", "HD 212", "HD 213", "HD 214", "HD 215", "HD 217", "HD 240", "HD 250", "HD 260", "HD 261", "HD 262", "HD 270", "HD 280", "HD 281", "HD 282", "HD 290", "HD 291", "HD 292", "HD 293", "HD 302", "HD 303", "HD 304", "HD 309", "HD 310", "HD 311", "HD 312", "HD 313", "HD 314", "HD 315", "HD 316", "HD 317", "HD 319", "HD 320", "HD 321", "HD 322", "HD 329", "HD 331", "HD 335", "HD 339", "HD 340", "HD 350", "HD 360", "HD 361", "HD 370", "HD 380", "HD 388", "HD 390", "HD 391", "HD 392", "HD 393", "HD 400", "HD 401", "HD 403", "HD 404", "HD 405", "HD 406", "HD 410", "HD 411", "HD 412", "HD 413", "HD 415", "HD 416", "HD 417", "HD 418", "HD 419", "HD 420", "HD 421", "HD 422", "HD 424", "HD 425", "HD 426", "HD 441", "HD 442", "HD 444", "HD 445", "HD 446", "HD 447", "HD 450", "HD 451", "HD 452", "HD 455", "HD 471", "HD 502", "HD 515", "HD 525", "HD 535", "HD 540", "HD 555", "HD 565", "HD 575", "HD 580", "HD 590", "HD 600", "HD 620", "HD 621", "HD 622", "HD 630", "HD 640", "HD 650", "HD 652", "HD 670", "HD 690", "HD 700", "HD 701", "HD 702", "HD 703", "HD 704", "HD 705"];
+UPOS.MT=[[0.04, 0.065], [0.091, 0.06], [0.098, 0.165], [0.037, 0.182], [0.137, 0.077], [0.13, 0.231], [0.039, 0.256], [0.094, 0.298], [0.053, 0.333], [0.091, 0.355], [0.193, 0.313], [0.196, 0.207], [0.215, 0.182], [0.234, 0.307], [0.154, 0.184], [0.067, 0.364], [0.14, 0.452], [0.1, 0.451], [0.185, 0.531], [0.222, 0.562], [0.212, 0.648], [0.24, 0.599], [0.264, 0.603], [0.248, 0.651], [0.289, 0.605], [0.248, 0.556], [0.149, 0.616], [0.148, 0.74], [0.16, 0.526], [0.174, 0.606], [0.171, 0.577], [0.181, 0.684], [0.265, 0.407], [0.274, 0.444], [0.231, 0.441], [0.253, 0.469], [0.267, 0.528], [0.222, 0.492], [0.291, 0.5], [0.257, 0.935], [0.283, 0.98], [0.388, 0.786], [0.413, 0.738], [0.4, 0.873], [0.373, 0.725], [0.408, 0.69], [0.443, 0.861], [0.432, 0.802], [0.464, 0.674], [0.495, 0.867], [0.459, 0.802], [0.253, 0.69], [0.338, 0.767], [0.204, 0.769], [0.326, 0.901], [0.24, 0.867], [0.253, 0.775], [0.326, 0.571], [0.329, 0.485], [0.298, 0.747], [0.316, 0.66], [0.379, 0.863], [0.398, 0.95], [0.338, 0.67], [0.359, 0.617], [0.341, 0.534], [0.399, 0.644], [0.388, 0.577], [0.362, 0.506], [0.44, 0.69], [0.402, 0.176], [0.394, 0.06], [0.331, 0.056], [0.375, 0.269], [0.427, 0.315], [0.324, 0.16], [0.641, 0.386], [0.579, 0.472], [0.573, 0.41], [0.427, 0.417], [0.245, 0.171], [0.431, 0.509], [0.577, 0.33], [0.505, 0.483], [0.506, 0.414], [0.481, 0.469], [0.349, 0.392], [0.299, 0.386], [0.274, 0.352], [0.294, 0.333], [0.53, 0.352], [0.287, 0.219], [0.272, 0.292], [0.329, 0.338], [0.371, 0.429], [0.399, 0.525], [0.461, 0.344], [0.302, 0.289], [0.424, 0.606], [0.444, 0.571], [0.351, 0.469], [0.489, 0.289], [0.6, 0.796], [0.561, 0.676], [0.515, 0.799], [0.604, 0.537], [0.497, 0.545], [0.608, 0.867], [0.485, 0.821], [0.559, 0.781], [0.486, 0.633], [0.655, 0.651], [0.535, 0.051], [0.682, 0.201], [0.627, 0.282], [0.699, 0.282], [0.757, 0.216], [0.919, 0.074], [0.895, 0.278], [0.816, 0.309], [0.715, 0.077], [0.525, 0.185], [0.743, 0.349], [0.779, 0.506], [0.779, 0.67], [0.942, 0.429], [0.851, 0.725], [0.941, 0.752]];
+UNITS.ID=["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 4A", "Unit 5", "Unit 6", "Unit 7", "Unit 8", "Unit 8A", "Unit 9", "Unit 10", "Unit 10A", "Unit 11", "Unit 11A", "Unit 12", "Unit 13", "Unit 14", "Unit 15", "Unit 16", "Unit 16A", "Unit 17", "Unit 18", "Unit 19", "Unit 19A", "Unit 20", "Unit 20A", "Unit 21", "Unit 21A", "Unit 22", "Unit 23", "Unit 24", "Unit 25", "Unit 26", "Unit 27", "Unit 28", "Unit 29", "Unit 30", "Unit 30A", "Unit 31", "Unit 32", "Unit 32A", "Unit 33", "Unit 34", "Unit 35", "Unit 36", "Unit 36A", "Unit 36B", "Unit 37", "Unit 37A", "Unit 38", "Unit 39", "Unit 40", "Unit 41", "Unit 42", "Unit 43", "Unit 44", "Unit 45", "Unit 46", "Unit 47", "Unit 48", "Unit 49", "Unit 50", "Unit 51", "Unit 52", "Unit 52A", "Unit 53", "Unit 54", "Unit 55", "Unit 56", "Unit 57", "Unit 58", "Unit 59", "Unit 59A", "Unit 60", "Unit 60A", "Unit 61", "Unit 62", "Unit 62A", "Unit 63", "Unit 63A", "Unit 64", "Unit 65", "Unit 66", "Unit 66A", "Unit 67", "Unit 68", "Unit 68A", "Unit 69", "Unit 70", "Unit 71", "Unit 72", "Unit 73", "Unit 73A", "Unit 74", "Unit 75", "Unit 76", "Unit 77", "Unit 78"];
+UPOS.ID=[[0.082, 0.061], [0.041, 0.15], [0.077, 0.199], [0.152, 0.2], [0.12, 0.132], [0.035, 0.246], [0.137, 0.27], [0.258, 0.273], [0.034, 0.341], [0.098, 0.321], [0.228, 0.293], [0.308, 0.335], [0.194, 0.36], [0.054, 0.421], [0.124, 0.404], [0.341, 0.378], [0.087, 0.466], [0.149, 0.494], [0.228, 0.472], [0.238, 0.433], [0.304, 0.457], [0.378, 0.446], [0.102, 0.518], [0.232, 0.51], [0.218, 0.543], [0.326, 0.496], [0.317, 0.529], [0.422, 0.525], [0.532, 0.525], [0.067, 0.603], [0.127, 0.555], [0.179, 0.622], [0.238, 0.607], [0.313, 0.568], [0.357, 0.621], [0.466, 0.578], [0.564, 0.621], [0.582, 0.587], [0.647, 0.641], [0.02, 0.657], [0.082, 0.704], [0.127, 0.653], [0.199, 0.704], [0.258, 0.67], [0.291, 0.704], [0.361, 0.695], [0.451, 0.706], [0.446, 0.653], [0.532, 0.672], [0.554, 0.645], [0.105, 0.798], [0.225, 0.768], [0.057, 0.862], [0.169, 0.943], [0.061, 0.953], [0.341, 0.779], [0.356, 0.805], [0.31, 0.846], [0.311, 0.928], [0.352, 0.98], [0.429, 0.775], [0.501, 0.791], [0.554, 0.748], [0.632, 0.718], [0.444, 0.844], [0.568, 0.844], [0.475, 0.902], [0.466, 0.964], [0.574, 0.967], [0.669, 0.95], [0.648, 0.975], [0.68, 0.695], [0.777, 0.672], [0.733, 0.692], [0.914, 0.686], [0.851, 0.714], [0.912, 0.659], [0.959, 0.73], [0.971, 0.696], [0.758, 0.768], [0.848, 0.762], [0.917, 0.759], [0.978, 0.765], [0.867, 0.827], [0.965, 0.855], [0.969, 0.796], [0.687, 0.843], [0.746, 0.861], [0.95, 0.822], [0.772, 0.901], [0.816, 0.882], [0.89, 0.882], [0.797, 0.965], [0.725, 0.925], [0.856, 0.933], [0.915, 0.932], [0.974, 0.926], [0.887, 0.975], [0.926, 0.976]];
+UNITS.UT=["Unit 1", "Unit 2A", "Unit 2B", "Unit 3", "Unit 4", "Unit 5", "Unit 6", "Unit 7", "Unit 8A", "Unit 8B", "Unit 8C", "Unit 9A", "Unit 9B", "Unit 9C", "Unit 9D", "Unit 10A", "Unit 10B", "Unit 10C", "Unit 11A", "Unit 11B", "Unit 12", "Unit 13A", "Unit 13B", "Unit 14A", "Unit 14B", "Unit 15", "Unit 16A", "Unit 16B", "Unit 16C", "Unit 17A-1", "Unit 17A-2", "Unit 17A-3", "Unit 17A-4", "Unit 17B", "Unit 17C", "Unit 18A", "Unit 18B", "Unit 19A", "Unit 19B", "Unit 19C", "Unit 20", "Unit 21A", "Unit 21B", "Unit 22", "Unit 23", "Unit 24", "Unit 25A", "Unit 25B", "Unit 25C", "Unit 26", "Unit 27", "Unit 28", "Unit 29", "Unit 30"];
+UPOS.UT=[[0.216, 0.119], [0.432, 0.03], [0.539, 0.052], [0.448, 0.126], [0.534, 0.154], [0.476, 0.222], [0.576, 0.219], [0.576, 0.27], [0.707, 0.222], [0.833, 0.219], [0.935, 0.208], [0.748, 0.3], [0.88, 0.298], [0.958, 0.259], [0.945, 0.366], [0.898, 0.472], [0.875, 0.547], [0.914, 0.577], [0.77, 0.406], [0.753, 0.49], [0.683, 0.657], [0.919, 0.657], [0.979, 0.626], [0.951, 0.841], [0.807, 0.877], [0.65, 0.807], [0.461, 0.491], [0.554, 0.516], [0.554, 0.537], [0.46, 0.28], [0.535, 0.31], [0.465, 0.318], [0.54, 0.378], [0.659, 0.364], [0.659, 0.387], [0.303, 0.307], [0.376, 0.321], [0.106, 0.416], [0.286, 0.445], [0.413, 0.376], [0.095, 0.699], [0.337, 0.537], [0.358, 0.629], [0.278, 0.736], [0.393, 0.701], [0.361, 0.808], [0.477, 0.659], [0.526, 0.715], [0.488, 0.787], [0.535, 0.92], [0.344, 0.938], [0.27, 0.851], [0.206, 0.951], [0.072, 0.894]];
+UNITS.NM=["Unit 1", "Unit 2A", "Unit 2B", "Unit 2C", "Unit 3", "Unit 4", "Unit 5A", "Unit 5B", "Unit 6A", "Unit 6B", "Unit 6C", "Unit 7", "Unit 8", "Unit 9", "Unit 10", "Unit 11", "Unit 12", "Unit 13", "Unit 14", "Unit 15", "Unit 16A", "Unit 16B", "Unit 16C", "Unit 16D", "Unit 16E", "Unit 17", "Unit 18", "Unit 19", "Unit 20", "Unit 21A", "Unit 21B", "Unit 22", "Unit 23", "Unit 24", "Unit 25", "Unit 26", "Unit 27", "Unit 28", "Unit 29", "Unit 30", "Unit 31", "Unit 32", "Unit 33", "Unit 34", "Unit 35", "Unit 36", "Unit 37", "Unit 38", "Unit 39", "Unit 40", "Unit 41", "Unit 42", "Unit 43", "Unit 45", "Unit 46", "Unit 47", "Unit 48", "Unit 49", "Unit 50", "Unit 51", "Unit 52", "Unit 53", "Unit 54", "Unit 55A", "Unit 55B", "Unit 56", "Unit 57", "Unit 58", "Unit 59"];
+UPOS.NM=[[0.099, 0.121], [0.209, 0.03], [0.304, 0.042], [0.264, 0.097], [0.37, 0.051], [0.453, 0.043], [0.348, 0.121], [0.402, 0.123], [0.402, 0.226], [0.438, 0.201], [0.487, 0.204], [0.262, 0.186], [0.484, 0.307], [0.313, 0.302], [0.11, 0.287], [0.09, 0.34], [0.11, 0.419], [0.29, 0.433], [0.453, 0.405], [0.094, 0.514], [0.084, 0.616], [0.16, 0.672], [0.183, 0.626], [0.106, 0.577], [0.185, 0.563], [0.298, 0.573], [0.447, 0.526], [0.447, 0.717], [0.352, 0.691], [0.223, 0.674], [0.275, 0.744], [0.068, 0.672], [0.099, 0.774], [0.195, 0.755], [0.266, 0.882], [0.094, 0.915], [0.02, 0.881], [0.534, 0.827], [0.61, 0.854], [0.706, 0.812], [0.942, 0.717], [0.766, 0.583], [0.834, 0.666], [0.577, 0.747], [0.587, 0.687], [0.596, 0.646], [0.63, 0.598], [0.608, 0.49], [0.632, 0.4], [0.884, 0.398], [0.947, 0.25], [0.795, 0.298], [0.596, 0.324], [0.571, 0.212], [0.666, 0.188], [0.766, 0.186], [0.718, 0.146], [0.592, 0.139], [0.552, 0.089], [0.473, 0.102], [0.505, 0.035], [0.598, 0.072], [0.663, 0.113], [0.693, 0.052], [0.719, 0.104], [0.828, 0.093], [0.818, 0.03], [0.934, 0.051], [0.885, 0.159]];
+UNITS.AZ=["Unit 1", "Unit 2A", "Unit 2B", "Unit 2C", "Unit 3A", "Unit 3B", "Unit 3C", "Unit 4A", "Unit 4B", "Unit 5BN", "Unit 5BS", "Unit 6A", "Unit 6B", "Unit 7", "Unit 7E", "Unit 7W", "Unit 8", "Unit 9", "Unit 10", "Unit 11M", "Unit 12AW", "Unit 12B", "Unit 13A", "Unit 13B", "Unit 15A", "Unit 15BE", "Unit 15BW", "Unit 15C", "Unit 15D", "Unit 16A", "Unit 16B", "Unit 17A", "Unit 17B", "Unit 18A", "Unit 18B", "Unit 19A", "Unit 19B", "Unit 20A", "Unit 20B", "Unit 20C", "Unit 21", "Unit 22", "Unit 23", "Unit 24A", "Unit 24B", "Unit 25M", "Unit 26M", "Unit 27", "Unit 28", "Unit 29", "Unit 30A", "Unit 30B", "Unit 31", "Unit 32", "Unit 33", "Unit 34A", "Unit 34B", "Unit 35A", "Unit 35B", "Unit 36A", "Unit 36B", "Unit 36C", "Unit 37A", "Unit 37B", "Unit 38M", "Unit 39", "Unit 40A", "Unit 40B", "Unit 41", "Unit 42", "Unit 43A", "Unit 43B", "Unit 44A", "Unit 44B", "Unit 45A", "Unit 45B", "Unit 45C", "Unit 46A", "Unit 46B"];
+UPOS.AZ=[[0.952, 0.538], [0.9, 0.387], [0.966, 0.44], [0.905, 0.472], [0.826, 0.413], [0.847, 0.474], [0.768, 0.47], [0.692, 0.401], [0.75, 0.403], [0.618, 0.358], [0.612, 0.405], [0.543, 0.403], [0.513, 0.361], [0.571, 0.224], [0.574, 0.277], [0.495, 0.282], [0.463, 0.344], [0.481, 0.204], [0.372, 0.234], [0.562, 0.319], [0.424, 0.071], [0.517, 0.028], [0.337, 0.077], [0.213, 0.109], [0.166, 0.221], [0.131, 0.238], [0.063, 0.175], [0.066, 0.243], [0.093, 0.353], [0.159, 0.403], [0.106, 0.449], [0.345, 0.363], [0.353, 0.422], [0.282, 0.313], [0.267, 0.401], [0.465, 0.422], [0.386, 0.367], [0.422, 0.461], [0.422, 0.522], [0.359, 0.49], [0.496, 0.5], [0.572, 0.532], [0.651, 0.529], [0.688, 0.651], [0.62, 0.626], [0.486, 0.611], [0.523, 0.684], [0.956, 0.634], [0.94, 0.746], [0.966, 0.893], [0.923, 0.963], [0.836, 0.927], [0.845, 0.764], [0.798, 0.806], [0.715, 0.822], [0.68, 0.943], [0.754, 0.911], [0.779, 0.966], [0.723, 0.966], [0.626, 0.911], [0.609, 0.963], [0.566, 0.922], [0.593, 0.776], [0.659, 0.723], [0.667, 0.849], [0.362, 0.687], [0.362, 0.778], [0.19, 0.778], [0.209, 0.671], [0.341, 0.569], [0.085, 0.567], [0.064, 0.686], [0.221, 0.537], [0.145, 0.567], [0.132, 0.636], [0.168, 0.651], [0.126, 0.684], [0.29, 0.84], [0.203, 0.84]];
+const ord=a=>ORDER.indexOf(a),units=a=>UNITS[a]||[1,2,3].map(i=>ST[a].n+' Unit '+i);
+let sv={done:{},cl:{},pelts:0,inv:{moves:1,shuf:1,hint:1},up:{}},cur={ab:'CO',u:0};
+try{const x=JSON.parse(localStorage.getItem('antler-save'));if(x)sv=x}catch(e){}
+sv.cl=sv.cl||{};sv.up=sv.up||{};sv.inv.hint=sv.inv.hint??1;
+const save=()=>{try{localStorage.setItem('antler-save',JSON.stringify(sv))}catch(e){}};
+const big=a=>units(a).length>12,NEED=a=>Math.ceil(units(a).length*.25),cnt=a=>big(a)?(sv.cl[a]||[]).length:sv.done[a]||0,isCl=(a,i)=>big(a)?(sv.cl[a]||[]).includes(i):i<cnt(a),canPlay=(a,i)=>unlocked(a)&&(big(a)||i<=cnt(a)),full=a=>cnt(a)>=NEED(a),doneStates=()=>ORDER.filter(full).length,unlocked=a=>ord(a)<=doneStates();
+const next=()=>{const a=ORDER.find(x=>!full(x));return a?{ab:a,u:big(a)?Math.max(0,units(a).findIndex((_,i)=>!isCl(a,i))):cnt(a)}:null};
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));if(id==='home')renderHome();if(id==='map')renderMap();if(id==='store')renderStore();document.body.classList.toggle('ingame',id==='wrap');window.scrollTo(0,0)}
+function renderHome(){const n=next(),b=$('#hplay');$('#hp').textContent=sv.pelts;b.textContent=n?'Hunt: '+units(n.ab)[n.u]:'Every unit cleared';b.disabled=!n;b.onclick=()=>startLevel(n.ab,n.u)}
+function renderMap(){
+  const gr=$('#grid'),n=next();gr.innerHTML='';
+  Object.keys(ST).forEach(a=>{const s=ST[a],b=document.createElement('button');
+    b.className='st '+(full(a)?'done':unlocked(a)?'open':'lock')+(n&&n.ab===a?' cur':'');
+    b.textContent=a;b.title=s.n;b.style.gridColumn=s.c+1;b.style.gridRow=s.r+1;b.onclick=()=>stage(a);gr.appendChild(b)});
+  stage(n?n.ab:'CO');
+}
+function stage(a){
+  const p=$('#stage');p.innerHTML='<h3>'+ST[a].n+'</h3>';
+  if(!unlocked(a)){p.innerHTML+='<p>Locked. Clear '+ST[ORDER[ord(a)-1]].n+' first.</p>';return}
+  units(a).forEach((nm,i)=>{const r=document.createElement('div'),ok=i<=cnt(a),b=document.createElement('button');r.className='u';
+    r.innerHTML='<span>'+nm+(i<cnt(a)?' (cleared)':'')+'</span>';
+    b.className='sm';b.textContent=isCl(a,i)?'Replay':ok?'Hunt':'Locked';b.disabled=!ok;b.onclick=()=>startLevel(a,i);r.appendChild(b);p.appendChild(r)});
+}
+const ITEMS=[['moves','Extra Moves','Add 5 moves in the middle of a hunt.',100],['shuf','Barkeep’s Shuffle','Reshuffle the board when you’re stuck.',60]];
+const PW=[
+ {k:'scope',n:'Hunting Scope',cost:[300,400,600],max:3,d:l=>l?'Scopes drop onto the board in about '+['','3%','5%','8%'][l]+' of new tiles. Match three beside one and it clears every animal of that kind. Line up two scopes to merge them into a Mega Scope that also clears its whole row and column.':'A scope now and then drops onto the board. Match three beside it and it clears every animal of that kind. Line up two scopes to merge them into a Mega Scope that also clears its whole row and column.'},
+ {k:'bonus',n:'Taxidermist\u2019s Deal',cost:[500],max:1,d:()=>'Earn 25% more pelts from every cleared unit.'}
+];
+const SUP=[['moves','Extra Moves','Add 5 moves in the middle of a hunt.',100],['shuf','Barkeep\u2019s Shuffle','Reshuffle the board when you\u2019re stuck.',60],['hint','Trail Camera','Shows you one good swap.',40]];
+function renderStore(){
+  $('#sp').textContent=sv.pelts;const s=$('#shop');s.innerHTML='<h3>Power-ups</h3>';
+  PW.forEach(p=>{const l=sv.up[p.k]||0,done=l>=p.max,price=p.cost[l],r=document.createElement('div'),b=document.createElement('button');r.className='u';
+    r.innerHTML='<span><b>'+p.n+'</b> ('+(done?'maxed':'level '+l+' of '+p.max)+')<br><small>'+p.d(l)+'</small></span>';
+    b.className='sm';b.textContent=done?'Owned':(l?'Upgrade ':'Unlock ')+price;b.disabled=done||sv.pelts<price;
+    b.onclick=()=>{sv.pelts-=price;sv.up[p.k]=l+1;save();renderStore()};r.appendChild(b);s.appendChild(r)});
+  s.insertAdjacentHTML('beforeend','<h3 style="margin-top:14px">Supplies</h3>');
+  SUP.forEach(([k,n,d,pr])=>{const r=document.createElement('div'),b=document.createElement('button');r.className='u';
+    r.innerHTML='<span><b>'+n+'</b> ('+sv.inv[k]+' owned)<br><small>'+d+'</small></span>';
+    b.className='sm';b.textContent=pr+' pelts';b.disabled=sv.pelts<pr;b.onclick=()=>{sv.pelts-=pr;sv.inv[k]++;save();renderStore()};r.appendChild(b);s.appendChild(r)});
+}
+function bst(){$('#bm').textContent='+5 Moves ('+sv.inv.moves+')';$('#bs').textContent='Shuffle ('+sv.inv.shuf+')';$('#bh').textContent='Hint ('+sv.inv.hint+')'}
+$('#bm').onclick=()=>{if(busy)return;if(!sv.inv.moves)return say('Buy more in the store');sv.inv.moves--;moves+=5;save();bst();hud()};
+$('#bs').onclick=()=>{if(busy)return;if(!sv.inv.shuf)return say('Buy more in the store');sv.inv.shuf--;save();bst();let a;do{a=tt().sort(()=>Math.random()-.5)}while(scan(a).s.size||!hasMove(a));g.forEach((o,i)=>{o.t=a[i];o.el.innerHTML=SV[a[i]];o.el.classList.toggle('scope',a[i]===6||a[i]===15);o.el.classList.toggle('mega',a[i]===15)})};
+$('#bh').onclick=()=>{if(busy)return;if(!sv.inv.hint)return say('Buy more in the store');
+  const a=tt();for(let i=0;i<N*N;i++)for(const j of[i%N<N-1?i+1:-1,i+N<N*N?i+N:-1]){if(j<0)continue;const b=a.slice();[b[i],b[j]]=[b[j],b[i]];
+    if(scan(b).s.size){sv.inv.hint--;save();bst();[i,j].map(k=>g[k].el).forEach(e=>{e.classList.add('hint');setTimeout(()=>e.classList.remove('hint'),2400)});return}}};
+function startLevel(ab,u){cur={ab,u};show('wrap');setBg(ab);const n=big(ab)?Math.min(1+Math.floor(cnt(ab)/2)+ord(ab)*2,10):Math.min(ord(ab)*3+u+1,10);L=n;kinds=n>=4?6:5;pool=poolFor(ab,kinds);goal=500+120*n;moves=Math.max(20,28-n);bst();begin()}
+function end(win){
+  const{ab,u}=cur,len=units(ab).length;
+  $('#ovb').onclick=()=>startLevel(ab,u);
+  if(win){
+    const gain=Math.round((50+moves*10)*(sv.up.bonus?1.25:1));sv.pelts+=gain;if(big(ab)){sv.cl[ab]=sv.cl[ab]||[];if(!sv.cl[ab].includes(u))sv.cl[ab].push(u)}else if(cnt(ab)<=u)sv.done[ab]=u+1;save();hud();
+    const nx=big(ab)?{ab,u:(u+1)%len}:u+1<len?{ab,u:u+1}:(ORDER[ord(ab)+1]&&unlocked(ORDER[ord(ab)+1])?{ab:ORDER[ord(ab)+1],u:cnt(ORDER[ord(ab)+1])}:null);
+    $('#ovt').textContent=u+1===len?ST[ab].n+' cleared!':'Round’s on the house!';
+    $('#ovp').textContent=units(ab)[u]+' cleared. You earned '+gain+' pelts.'+(cnt(ab)<NEED(ab)?' ('+cnt(ab)+'/'+NEED(ab)+' units to unlock the next state)':(ORDER[ord(ab)+1]?' The next state is unlocked.':''));
+    $('#ovb').textContent=nx?'Next unit':'Replay';
+    if(nx)$('#ovb').onclick=()=>startLevel(nx.ab,nx.u);
+  }else{
+    $('#ovt').textContent='Last call';
+    $('#ovp').textContent='Out of moves at '+score+' of '+goal+'. Give it another go.';
+    $('#ovb').textContent='Try again';
+  }
+  $('#ov').classList.add('on');
+}
+// State outlines as simplified lon/lat (degrees west, degrees north), one ring per island, projected with Albers.
+const GEO=`AK:141,69.6 148,70.3 156.5,71.3 162,70.2 166.5,68.8 163,67 167,65.6 161,64.5 165,63.5 161,63.2 165,61.5 162,59.8 158,58.6 157,57 162,55.2 164.5,54.5 159,55.8 156,57.5 153,59 151.5,59.3 150,61 148,60.2 144,60 141,59.8 138,58.2 135.5,57 133,55.5 131,54.7 130.2,55.9 133.5,58.2 137,59.3 139.5,60 141,60.3
+HI:155.9,20.2 154.8,19.5 155.6,18.9 156.1,19.7|156.7,20.9 156,20.8 156.4,20.6|158.3,21.6 157.7,21.5 157.7,21.3 158.2,21.3|159.8,22.2 159.3,22.2 159.4,21.9 159.8,22
+WA:124.7,48.4 123.2,48.2 122.8,49 117,49 117,46.4 116.9,46 119,46 120.5,45.7 122,45.6 123.2,46.1 124,46.25 124.1,47
+OR:124,46.25 123.2,46.1 122,45.6 120.5,45.7 119,46 116.9,46 116.9,45.5 117.2,44.3 117,43.8 117,42 124.2,42 124.5,43 124.1,44.5 123.9,46.2
+ID:117,49 116.05,49 116.05,48 114.5,46.6 114.3,45.5 113.5,44.8 111.05,44.5 111.05,42 117,42 117,43.8 117.2,44.3 116.9,45.5 116.9,46 117,46.4
+MT:116.05,49 104.05,49 104.05,45 111.05,45 111.05,44.5 113.5,44.8 114.3,45.5 114.5,46.6 116.05,48
+WY:111.05,45 104.05,45 104.05,41 111.05,41
+UT:114.04,42 111.05,42 111.05,41 109.05,41 109.05,37 114.05,37
+CO:109.05,41 102.05,41 102.05,37 109.05,37
+NM:109.05,37 103,37 103,32 106.6,32 106.6,31.8 108.2,31.8 108.2,31.3 109.05,31.3
+AZ:114.05,37 109.05,37 109.05,31.3 111.1,31.3 114.8,32.5 114.7,32.7 114.5,33 114.7,34 114.6,35.1 114.7,36 114.05,36.2
+NV:120,42 114.04,42 114.05,36.2 114.7,36 114.6,35.1 120,39
+CA:124.2,42 120,42 120,39 114.6,35.1 114.7,34 114.5,33 114.7,32.7 117.1,32.5 118.5,34 120.5,34.5 121.9,36.6 122.5,37.5 123.7,38.9 124.4,40.4
+ND:104.05,49 97.2,49 96.8,47 96.55,45.94 104.05,45.94
+SD:104.05,45.94 96.55,45.94 96.45,43.5 96.5,42.5 98.5,43 104.05,43
+NE:104.05,43 98.5,43 96.5,42.5 95.9,41.5 95.8,40.6 95.3,40 102.05,40 102.05,41 104.05,41
+KS:102.05,40 95.3,40 94.6,39.1 94.6,37 102.05,37
+OK:103,37 94.6,37 94.5,35.4 94.5,33.6 96,33.8 98,34 100,34.5 100,36.5 103,36.5
+TX:103,36.5 100,36.5 100,34.5 98,34 96,33.8 94.5,33.6 94,33.6 94,31 93.5,30 93.8,29.7 95,29 97,27.8 97.2,26 99.2,26.5 100.5,28.5 102,29.8 103,29 104.5,29.7 106.5,31.8 106.6,32 103,32
+MN:97.2,49 95.2,49 94.6,48.7 92,48.3 89.6,48 92,46.8 92.3,46.1 92.8,45.6 92.8,44.8 91.2,43.5 96.45,43.5 96.55,45.94 96.8,47
+IA:96.45,43.5 91.2,43.5 91.1,42.7 90.6,42.5 90.2,41.8 91.1,41.2 91.4,40.6 95.8,40.6 95.9,41.5 96.5,42.5
+MO:95.8,40.6 91.4,40.6 91.5,40 90.2,38.8 89.5,37.3 89.2,37 89.5,36.5 89.7,36 90.4,36 90.4,36.5 94.6,36.5 94.6,37 94.6,39.1 95.3,40
+AR:94.6,36.5 90.4,36.5 90.4,36 89.7,36 90.1,35.1 90.3,35 90.6,34.5 91.2,33.4 91.2,33 94,33 94,33.6 94.5,33.6 94.5,35.4
+LA:94,33 91.2,33 91.1,31 89.7,31 89.5,30.2 89,29.2 90.5,29.1 92.5,29.6 93.8,29.7 93.5,30 94,31
+MS:90.3,35 88.2,35 88.4,30.4 89.6,30.2 89.7,31 91.1,31 91.2,33 91.2,33.4 90.6,34.5
+AL:88.2,35 85.6,35 85.2,32.9 85,32 85,31 87.6,31 87.5,30.3 88.4,30.4
+TN:90.3,35 88.2,35 85.6,35 84.3,35 83.1,35.8 81.7,36.6 83.7,36.6 89.5,36.5 89.7,36 90.1,35.1
+KY:89.5,36.5 89.2,37 88,37.8 87.5,37.9 86,38 85.4,38.7 84.8,39.1 83,38.7 82.6,38.4 82,37.5 83.7,36.6
+IL:90.6,42.5 87.8,42.5 87.5,41.7 87.5,39.3 87.6,38.5 88,37.8 89.2,37 89.5,37.3 90.2,38.8 91.5,40 91.4,40.6 91.1,41.2 90.2,41.8
+WI:92.8,44.8 92.3,46.1 92.1,46.7 90.4,46.6 90.1,46.3 88.5,46 87.6,45.1 87.1,45.3 87.5,44 87.8,42.5 90.6,42.5 91.2,43.5
+MI:90.1,46.3 88,47.5 87.4,46.6 85,46.8 84.5,46.5 84.1,46 85.5,46.1 86.5,45.9 87.1,45.7 87.6,45.1 88.5,46|84.7,45.8 83.5,45.3 83.3,44.3 82.5,43.6 82.5,43 82.9,42.2 83.4,41.7 84.8,41.7 86.8,41.8 86.4,43 86.4,44.6 85.5,45.1 85,45.5
+IN:87.5,41.7 84.8,41.7 84.8,39.1 85.4,38.7 86,38 87.5,37.9 88,37.8 87.6,38.5 87.5,39.3
+OH:84.8,41.7 83.4,41.7 82.7,41.5 81,41.9 80.5,42 80.5,40.6 80.6,39.7 81.7,39.2 82.2,38.6 82.6,38.4 83,38.7 84.8,39.1
+PA:80.5,42 79.8,42.3 79.8,42 75.3,42 75,41.4 75.1,40.9 74.7,40.2 75.5,39.8 75.8,39.7 80.5,39.7
+NY:79.8,42 79.8,42.3 78.9,42.8 79,43.3 77,43.3 76.2,43.5 76.3,44.1 75,44.9 74.7,45 73.35,45 73.3,43.6 73.3,42.75 73.5,42.05 73.5,41.3 73.7,41 72,41.05 73.6,40.6 74,40.6 74.7,41.35 75,41.4 75.3,42
+NJ:75,41.4 74.7,41.35 74,40.6 74.1,39.7 74.9,38.9 75.5,39.5 75.5,39.8 74.7,40.2 75.1,40.9
+DE:75.5,39.8 75.8,39.7 75.8,38.5 75.05,38.45 75.1,38.8 75.5,39.5
+MD:79.5,39.7 75.8,39.7 75.8,38.45 75.2,38 76.3,38 77.3,38.4 77,38.9 77.7,39.3 78.4,39.6 79.5,39.2
+VA:83.7,36.6 75.9,36.55 76,37 76.3,37.9 77.3,38.4 77,38.9 77.7,39.3 78.3,38.9 79.2,38.4 79.9,37.5 81.2,37.3 82,37.5
+WV:80.5,40.6 80.6,40.3 80.7,39.7 81.7,39.2 82.2,38.6 82.6,38.4 82,37.5 81.2,37.3 79.9,37.5 79.2,38.4 78.3,38.9 77.7,39.3 78.4,39.6 79.5,39.2 79.5,39.7 80.5,39.7
+NC:84.3,35 83.1,35.8 81.7,36.6 75.9,36.55 75.5,35.2 76.5,34.7 77.9,33.9 78.6,33.9 79.7,34.8 80.8,35.1 82.4,35.2 83.1,35.2
+SC:83.1,35.2 82.4,35.2 80.8,35.1 79.7,34.8 78.6,33.9 79.3,33.2 80.5,32.4 81.1,32.1 82.2,33.1 83.1,34.5
+GA:85.6,35 83.1,35.2 83.1,34.5 82.2,33.1 81.1,32.1 81.5,30.7 82.2,30.6 84.9,30.7 85,31 85,32 85.2,32.9
+FL:87.6,31 85,31 84.9,30.7 82.2,30.6 81.5,30.7 80.9,29 80.1,26.8 80.4,25.2 81.1,25.1 81.8,26.5 82.8,27.8 82.7,29 83.8,29.9 85.3,29.7 86.5,30.4 87.5,30.3
+ME:71.1,45.3 70.8,45.4 70.3,46.4 70,46.7 69.2,47.5 68.3,47.3 67.8,47.1 67.8,45.7 67.4,45.2 67,44.8 68.5,44.3 69.8,43.8 70.7,43.1 71,44.4
+NH:71.5,45 71.1,45.3 71,44.4 70.7,43.1 71.3,42.7 72.5,42.7 72.4,43.6 72.1,44.3
+VT:73.35,45 71.5,45 72.1,44.3 72.4,43.6 72.5,42.7 73.3,42.75 73.3,43.6
+MA:73.3,42.75 72.5,42.7 71.3,42.7 70.8,42.9 70.6,42.6 70.9,42.2 70.5,41.8 69.95,41.9 70,41.65 70.7,41.5 71.1,41.5 71.4,41.8 71.4,42 71.8,42 73.5,42.05
+RI:71.4,42 71.8,42 71.8,41.3 71.1,41.5 71.4,41.8
+CT:73.5,42.05 71.8,42 71.8,41.3 72.9,41.25 73.7,41 73.5,41.3`;
+const D2R=Math.PI/180;
+function alb(p1,p2,p0,l0){const n=(Math.sin(p1*D2R)+Math.sin(p2*D2R))/2,C=Math.cos(p1*D2R)**2+2*n*Math.sin(p1*D2R),r0=Math.sqrt(C-2*n*Math.sin(p0*D2R))/n;return(lo,la)=>{const r=Math.sqrt(C-2*n*Math.sin(la*D2R))/n,t=n*(-lo-l0)*D2R;return[r*Math.sin(t),r*Math.cos(t)-r0]}}
+const PL=alb(29.5,45.5,37.5,-96),PA=alb(55,65,50,-154),PH=alb(8,18,3,-157),GEOM={};
+GEO.trim().split('\n').forEach(l=>{const i=l.indexOf(':'),a=l.slice(0,i),pj=a==='AK'?PA:a==='HI'?PH:PL;GEOM[a]=l.slice(i+1).split('|').map(r=>r.trim().split(' ').map(q=>{const c=q.split(',');return pj(+c[0],+c[1])}))});
+const bb=R=>{let b=[1e9,1e9,-1e9,-1e9];R.forEach(r=>r.forEach(p=>{b=[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])]}));return b};
+function layout(){
+  const L48=Object.keys(GEOM).filter(a=>a!=='AK'&&a!=='HI'),out={};let b=[1e9,1e9,-1e9,-1e9];
+  L48.forEach(a=>{const q=bb(GEOM[a]);b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]});
+  const S=920/(b[2]-b[0]),H=(b[3]-b[1])*S+20,tf=(a,s,ox,oy,q)=>GEOM[a].map(r=>r.map(p=>[(p[0]-q[0])*s+ox,(p[1]-q[1])*s+oy]));
+  L48.forEach(a=>out[a]=tf(a,S,20,10,b));
+  [['AK',200,20],['HI',100,240]].forEach(([a,w,ox])=>{const q=bb(GEOM[a]),s=w/(q[2]-q[0]);out[a]=tf(a,s,ox,H-(q[3]-q[1])*s-10,q)});
+  return{out,W:960,H};
+}
+function renderMap(){
+  const{out,W,H}=layout(),n=next(),ks=Object.keys(out);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hunting map of the United States">`;
+  ks.forEach(a=>{const d=out[a].map(r=>'M'+r.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z').join('');
+    s+=`<path class="sp ${full(a)?'done':unlocked(a)?'open':'lock'}${n&&n.ab===a?' cur':''}" data-a="${a}" d="${d}"><title>${ST[a].n}</title></path>`});
+  ks.forEach(a=>{const q=bb(out[a]);if(q[2]-q[0]>34)s+=`<text class="lb" x="${(q[0]+q[2])/2}" y="${(q[1]+q[3])/2+4}">${a}</text>`});
+  $('#usmap').innerHTML=s+'</svg>';
+  document.querySelectorAll('.sp').forEach(e=>e.onclick=()=>stage(e.dataset.a));
+}
+function stage(a){
+  show('zoom');
+  const s=ST[a],us=units(a),B=big(a),q=bb(GEOM[a]),dx=q[2]-q[0],dy=q[3]-q[1],P=B?16:20,sc=B?(Math.min(1300,Math.max(700,us.length*10))-2*P)/dx:460/Math.max(dx,dy),w=Math.ceil(dx*sc+2*P),h=Math.ceil(dy*sc+2*P),un=unlocked(a),R=B?Math.min(window.devicePixelRatio||1,2):1,
+  pts=GEOM[a].map(r=>r.map(p=>[(p[0]-q[0])*sc+P,(p[1]-q[1])*sc+P]));
+  const inside=(x,y)=>pts.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const A=r[i],B=r[j];if((A[1]>y)!==(B[1]>y)&&x<(B[0]-A[0])*(y-A[1])/(B[1]-A[1])+A[0])c=!c}return c});
+  const dd=(p,r)=>(p[0]-r[0])**2+(p[1]-r[1])**2;
+  let seeds=UPOS[a]&&UPOS[a].map(f=>[P+f[0]*(w-2*P),P+f[1]*(h-2*P)]);
+  if(!seeds){
+    const stp=Math.max(3,Math.round(Math.min(w,h)/40)),cand=[];
+    for(let y=0;y<h;y+=stp)for(let x=0;x<w;x+=stp)if(inside(x,y))cand.push([x,y]);
+    const cx=cand.reduce((t,p)=>t+p[0],0)/cand.length,cy=cand.reduce((t,p)=>t+p[1],0)/cand.length;
+    seeds=[cand.reduce((m,p)=>dd(p,[cx,cy])<dd(m,[cx,cy])?p:m)];
+    while(seeds.length<us.length){const f=p=>Math.min(...seeds.map(r=>dd(p,r)));seeds.push(cand.reduce((m,p)=>f(p)>f(m)?p:m))}
+  }
+  if(B){ // nudge seeds toward even spacing so every zone has room for its number
+    const pi=[];for(let y=2;y<h;y+=5)for(let x=2;x<w;x+=5)if(inside(x,y))pi.push([x,y]);
+    for(let it=0;it<6;it++){
+      const sx=seeds.map(()=>0),sy=seeds.map(()=>0),n=seeds.map(()=>0);
+      pi.forEach(c=>{let m=0,bd=1e9;seeds.forEach((p,k)=>{const d=dd(p,c);if(d<bd){bd=d;m=k}});sx[m]+=c[0];sy[m]+=c[1];n[m]++});
+      seeds=seeds.map((p,k)=>n[k]?[p[0]+.45*(sx[k]/n[k]-p[0]),p[1]+.45*(sy[k]/n[k]-p[1])]:p);
+    }
+  }
+  const col=us.map((_,i)=>isCl(a,i)?'#c2701f':canPlay(a,i)?'#4a6b52':'#8f7c55');
+  const cv=document.createElement('canvas');cv.width=w*R;cv.height=h*R;const x=cv.getContext('2d');x.scale(R,R);
+  const FS=B?13:0,K=3,gw=Math.ceil(w/K),gh=Math.ceil(h/K),lab=[];let sel=-1;
+  if(B){ // push numbers apart until no two overlap, and keep every label fully inside the border
+    const tw=i=>us[i].match(/\d+[A-Z]*(?:-\d+)?/)[0].length*FS*.64+6,th=FS+6,fits=(p,i)=>[[-1,-1],[1,-1],[-1,1],[1,1]].every(c=>inside(p[0]+c[0]*tw(i)/2,p[1]+c[1]*th/2));
+    for(let it=0;it<400;it++){let mv=0;
+      for(let i=0;i<seeds.length;i++)for(let j=i+1;j<seeds.length;j++){
+        const ox=(tw(i)+tw(j))/2-Math.abs(seeds[i][0]-seeds[j][0]),oy=th-Math.abs(seeds[i][1]-seeds[j][1]);
+        if(ox>0&&oy>0){mv++;const ax=ox<oy,k=ax?0:1,d=(ax?ox:oy)/2+.5,sg=seeds[i][k]>seeds[j][k]?1:-1;seeds[i][k]+=sg*d;seeds[j][k]-=sg*d}}
+      seeds.forEach((p,i)=>{let g=0;while(!fits(p,i)&&g++<80){p[0]+=(w/2-p[0])*.03;p[1]+=(h/2-p[1])*.03}});
+      if(!mv)break}
+  }
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){let m=0,bd=1e9;seeds.forEach((p,k)=>{const d=dd(p,[i*K,j*K]);if(d<bd){bd=d;m=k}});lab[j*gw+i]=m}
+  const draw=()=>{
+    x.clearRect(0,0,w,h);x.beginPath();pts.forEach(r=>{r.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()});
+    x.save();x.clip();
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const m=lab[j*gw+i],e=(i+1<gw&&lab[j*gw+i+1]!==m)||(j+1<gh&&lab[(j+1)*gw+i]!==m);x.fillStyle=e?'#2a190f':m===sel?'#f0b04a':col[m];x.fillRect(i*K,j*K,K,K)}
+    x.restore();x.lineWidth=3;x.lineJoin='round';x.strokeStyle='#150a05';x.stroke();
+    if(B){x.font='bold '+FS+'px \"Special Elite\",monospace';x.textAlign='center';x.textBaseline='middle';x.lineWidth=Math.max(2,FS/4);
+      seeds.forEach((p,i)=>{const t=us[i].match(/\d+[A-Z]*(?:-\d+)?/)[0];x.strokeStyle='#150a05';x.strokeText(t,p[0],p[1]);x.fillStyle='#fff3d0';x.fillText(t,p[0],p[1])})}
+  };
+  draw();
+  const zm=$('#zm'),zl=$('#zl');zm.innerHTML='';zm.style.overflowX='';zm.style.maxWidth='';zm.style.margin='0';if(B){zm.style.overflow='auto';zm.style.maxHeight='72vh';zm.style.webkitOverflowScrolling='touch';cv.style.width=w+'px';cv.style.maxWidth='none'}else{zm.style.overflow='';zm.style.maxHeight=''}zm.appendChild(cv);if(B)zm.scrollLeft=Math.max(0,(w-zm.clientWidth)/2);
+  zl.innerHTML='<h3>'+s.n+'</h3>'+(un?'<p>Clear '+NEED(a)+' of '+us.length+' units (25%) to unlock the next state. Cleared so far: '+cnt(a)+'.'+(B?' Drag to pan around the map, tap a zone to pick a unit, then hunt it.':'')+'</p>':'')+(un?'':'<p>Locked. Clear '+ST[ORDER[ord(a)-1]].n+' first.</p>');
+  if(B){
+    const inf=document.createElement('div');inf.className='u';inf.innerHTML='<span>Tap a zone on the map</span>';zl.appendChild(inf);
+    const pick=m=>{sel=m;draw();const ok=canPlay(a,m),b=document.createElement('button');
+      inf.innerHTML='<span><b>'+us[m]+'</b>'+(isCl(a,m)?' (cleared)':'')+'</span>';
+      b.className='sm';b.textContent=isCl(a,m)?'Replay':ok?'Hunt':'Locked';b.disabled=!ok;b.onclick=()=>startLevel(a,m);inf.appendChild(b)};
+    cv.style.cursor='pointer';
+    cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*w,py=(e.clientY-r.top)/r.height*h;
+      if(!inside(px,py))return;pick(lab[Math.floor(py/K)*gw+Math.floor(px/K)])};
+    return;
+  }
+  us.forEach((nm,i)=>{
+    const ok=canPlay(a,i),p=document.createElement('button'),r=document.createElement('div'),b=document.createElement('button');
+    p.className='pin';p.textContent=i+1;p.title=nm;p.disabled=!ok;p.style.left=seeds[i][0]/w*100+'%';p.style.top=seeds[i][1]/h*100+'%';p.onclick=()=>startLevel(a,i);zm.appendChild(p);
+    r.className='u';r.innerHTML='<span>'+(i+1)+'. '+nm+(isCl(a,i)?' (cleared)':'')+'</span>';
+    b.className='sm';b.textContent=isCl(a,i)?'Replay':ok?'Hunt':'Locked';b.disabled=!ok;b.onclick=()=>startLevel(a,i);r.appendChild(b);zl.appendChild(r);
+  });
+}
+const PARKTXT=`AK|Denali National Park|peaks|snow
+AL|Little River Canyon National Preserve|hills|grn
+AR|Hot Springs National Park|forest|for
+AZ|Grand Canyon National Park|mesa|des
+CA|Yosemite National Park|peaks|gold
+CO|Rocky Mountain National Park|peaks|alp
+CT|Weir Farm National Historical Park|hills|swp
+DE|First State National Historical Park|coast|sea
+FL|Everglades National Park|swamp|swp
+GA|Cumberland Island National Seashore|coast|gold
+HI|Hawai\u02bbi Volcanoes National Park|volcano|vol
+IA|Effigy Mounds National Monument|hills|gold
+ID|Craters of the Moon National Monument|volcano|night
+IL|Lincoln Home National Historic Site|dunes|swp
+IN|Indiana Dunes National Park|dunes|sea
+KS|Tallgrass Prairie National Preserve|hills|des
+KY|Mammoth Cave National Park|cave|cave
+LA|Jean Lafitte National Historical Park|swamp|night
+MA|Cape Cod National Seashore|coast|alp
+MD|Assateague Island National Seashore|coast|des
+ME|Acadia National Park|coast|night
+MI|Isle Royale National Park|lake|for
+MN|Voyageurs National Park|lake|night
+MO|Gateway Arch National Park|lake|gold
+MS|Natchez Trace Parkway|forest|gold
+MT|Glacier National Park|lake|alp
+NC|Blue Ridge Parkway|hills|night
+ND|Theodore Roosevelt National Park|mesa|gold
+NE|Scotts Bluff National Monument|dunes|gold
+NH|Saint-Gaudens National Historical Park|forest|night
+NJ|Pinelands National Reserve|forest|swp
+NM|Carlsbad Caverns National Park|cave|des
+NV|Great Basin National Park|peaks|night
+NY|Fire Island National Seashore|coast|swp
+OH|Cuyahoga Valley National Park|forest|grn
+OK|Chickasaw National Recreation Area|hills|vol
+OR|Crater Lake National Park|lake|sea
+PA|Gettysburg National Military Park|hills|gold
+RI|Roger Williams National Memorial|coast|grn
+SC|Congaree National Park|swamp|for
+SD|Badlands National Park|mesa|night
+TN|Great Smoky Mountains National Park|hills|alp
+TX|Big Bend National Park|mesa|vol
+UT|Arches National Park|arch|des
+VA|Shenandoah National Park|hills|snow
+VT|Marsh-Billings-Rockefeller National Historical Park|hills|for
+WA|Mount Rainier National Park|peaks|sea
+WI|Apostle Islands National Lakeshore|lake|gold
+WV|New River Gorge National Park|forest|alp
+WY|Grand Teton National Park|lake|snow`;
+const PARKS={};PARKTXT.split('\n').forEach(l=>{const p=l.split('|');PARKS[p[0]]=[p[1],p[2],p[3]]});
+const PAL={alp:['#27496d','#f2c48d','#5b6f8c','#3f5a6e','#243c3a','#f6e7c1'],des:['#6e2f3b','#f3a65a','#b5593b','#8f3f2a','#5e2a22','#ffd89b'],for:['#12313a','#7fb08a','#3c6b55','#2a5240','#173528','#e9e3b0'],sea:['#16324f','#8cc3d6','#6b93a8','#3f6b86','#1f3f55','#f4efe0'],snow:['#1b2a41','#9ec2e6','#dfe9f3','#a9bfd6','#6f8aa8','#ffffff'],night:['#0b1026','#3a2f63','#2a2a52','#1e1d3d','#121227','#ffe9a8'],swp:['#2c3b2a','#b6c08a','#6d7f4f','#4a5f3a','#2b3a24','#e9e2b7'],vol:['#2a1218','#e0582b','#4a2a2a','#2e1a1a','#170d0d','#ffb347'],cave:['#120d14','#3a2a3f','#5a4650','#3b2d38','#241a24','#d9b38c'],gold:['#3b2a14','#f0c36b','#b78b3e','#8a6a2c','#5a431c','#fff1c4'],grn:['#1d4a3b','#d6e6a3','#6e9a62','#4d7a4a','#2e5334','#fff6c9']};
+const rngS=s=>{let h=1779033703;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}};
+function scene(a){
+  const[nm,ty,pk]=PARKS[a],c=PAL[pk],r=rngS(a),W=400,H=600,f0=n=>n.toFixed(0);
+  const poly=(p,f,x='')=>'<polygon points=\"'+p.map(q=>f0(q[0])+','+f0(q[1])).join(' ')+'\" fill=\"'+f+'\" '+x+'/>';
+  const ridge=(b,m,st,f,col)=>{const p=[[0,H]];for(let x=0;x<=W+st;x+=st)p.push([x,b-m*f(x)]);p.push([W+st,H]);return poly(p,col)};
+  const jag=()=>r(),ph=r()*6,fq=.012+r()*.01,sm=x=>.5+.5*Math.sin(x*fq+ph),sm2=x=>.5+.5*Math.sin(x*fq*2.3+ph*2);
+  let o='<svg viewBox=\"0 0 400 600\" preserveAspectRatio=\"xMidYMid slice\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"sg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"'+c[0]+'\"/><stop offset=\"1\" stop-color=\"'+c[1]+'\"/></linearGradient></defs><rect width=\"400\" height=\"600\" fill=\"url(#sg)\"/>';
+  if(ty!=='cave')o+='<circle cx=\"'+f0(70+r()*260)+'\" cy=\"'+f0(110+r()*70)+'\" r=\"28\" fill=\"'+c[5]+'\" opacity=\".85\"/>';
+  const water=y=>'<rect y=\"'+y+'\" width=\"400\" height=\"'+(H-y)+'\" fill=\"'+c[3]+'\" opacity=\".7\"/>'+[0,1,2,3,4].map(i=>'<rect x=\"'+f0(r()*300)+'\" y=\"'+(y+20+i*28)+'\" width=\"'+f0(40+r()*80)+'\" height=\"2\" fill=\"'+c[5]+'\" opacity=\".3\"/>').join('');
+  const mesa=()=>{let s='';[[360,c[2]],[430,c[3]],[500,c[4]]].forEach(([b,col],k)=>{let x=-20;while(x<W){const w=40+r()*70,h=40+r()*(110-k*25);s+='<rect x=\"'+f0(x)+'\" y=\"'+f0(b-h)+'\" width=\"'+f0(w)+'\" height=\"'+f0(h+300)+'\" fill=\"'+col+'\"/>';x+=w+r()*10}});return s};
+  const trees=n=>{let s='';for(let i=0;i<n;i++){const x=r()*W,y=430+r()*160,h=30+r()*40;s+=poly([[x-h*.35,y],[x,y-h],[x+h*.35,y]],c[4])}return s};
+  const T={
+    peaks:()=>ridge(330,170,22,jag,c[2])+ridge(400,130,18,jag,c[3])+ridge(480,90,14,jag,c[4]),
+    hills:()=>ridge(360,90,8,sm,c[2])+ridge(420,80,8,sm2,c[3])+ridge(490,60,8,sm,c[4]),
+    dunes:()=>ridge(380,110,6,sm,c[2])+ridge(450,90,6,sm2,c[3])+ridge(520,70,6,sm,c[4]),
+    mesa,
+    arch:()=>mesa()+'<path d=\"M110 600V400Q110 300 200 300Q290 300 290 400V600H260V410Q260 335 200 335Q140 335 140 410V600Z\" fill=\"'+c[4]+'\"/>',
+    forest:()=>ridge(380,90,8,sm,c[2])+ridge(430,60,8,sm2,c[3])+trees(70),
+    lake:()=>ridge(330,150,20,jag,c[2])+ridge(385,110,16,jag,c[3])+water(400)+ridge(570,40,12,sm,c[4]),
+    volcano:()=>'<ellipse cx=\"200\" cy=\"340\" rx=\"170\" ry=\"70\" fill=\"'+c[1]+'\" opacity=\".45\"/>'+poly([[30,600],[165,300],[235,300],[370,600]],c[3])+poly([[165,300],[200,322],[235,300]],c[1])+'<path d=\"M200 322L188 420L206 520\" stroke=\"'+c[1]+'\" stroke-width=\"5\" fill=\"none\"/>'+ridge(540,50,10,sm,c[4]),
+    cave:()=>{let s='';for(let i=0;i<16;i++){const x=i*26+r()*14,w=14+r()*20,l=60+r()*150;s+=poly([[x-w/2,0],[x+w/2,0],[x,l]],c[3])}for(let i=0;i<14;i++){const x=i*30+r()*14,w=16+r()*24,l=50+r()*130;s+=poly([[x-w/2,H],[x+w/2,H],[x,H-l]],c[4])}return s},
+    swamp:()=>ridge(430,50,10,sm,c[2])+water(450)+[0,1,2,3,4,5,6,7].map(i=>{const x=30+i*50+r()*20,w=9+r()*7;return poly([[x-w,520],[x-w*.6,250],[x+w*.6,250],[x+w,520]],c[4])+'<ellipse cx=\"'+f0(x)+'\" cy=\"250\" rx=\"'+f0(30+r()*20)+'\" ry=\"22\" fill=\"'+c[4]+'\" opacity=\".85\"/>'}).join(''),
+    coast:()=>'<rect y=\"420\" width=\"400\" height=\"180\" fill=\"'+c[3]+'\"/>'+[0,1,2,3,4,5].map(i=>'<rect x=\"'+f0(r()*320)+'\" y=\"'+(440+i*26)+'\" width=\"'+f0(40+r()*70)+'\" height=\"2\" fill=\"'+c[5]+'\" opacity=\".35\"/>').join('')+poly([[0,310],[120,330],[175,430],[205,600],[0,600]],c[4])+'<rect x=\"66\" y=\"250\" width=\"18\" height=\"62\" fill=\"'+c[5]+'\"/>'+poly([[62,250],[75,226],[88,250]],c[2])
+  };
+  o+=T[ty]()+'</svg>';
+  return{svg:o,nm};
+}
+function setBg(a){const s=scene(a);$('#bg').innerHTML=s.svg;$('#park').textContent='Background: '+s.nm}
+const REG={mountain:'CO WY MT ID UT WA OR',southwest:'NM AZ NV TX OK CA',plains:'ND SD NE KS IA MO MN',midwest:'WI MI IL IN OH KY TN WV VA NC',south:'AR LA MS AL GA FL SC',northeast:'ME NH VT MA CT RI NY NJ PA MD DE',far:'AK',hawaii:'HI'};
+const FAUNA={mountain:[0,2,7,8,9,10,11,12],southwest:[0,9,5,8,13,10,3],plains:[1,4,9,0,13,12,2],midwest:[1,10,13,7,12,2,5],south:[1,5,13,10,12,4,0],northeast:[1,7,10,13,12,14,2],far:[14,7,10,11,12,8,4],hawaii:[5,13,0,1,9,11]};
+function poolFor(ab,k){const reg=Object.keys(REG).find(x=>REG[x].split(' ').includes(ab))||'mountain',r=rngS('pool'+ab),a=FAUNA[reg].slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k)}
+const scopePair=a=>{for(let i=0;i<N*N;i++){if(a[i]===6){if(i%N<N-1&&a[i+1]===6)return[i,i+1];if(i+N<N*N&&a[i+N]===6)return[i,i+N]}}return null};
+function settle(){for(let c=0;c<N;c++){let w=N-1;for(let r=N-1;r>=0;r--){if(g[r*N+c]){if(w!==r){g[w*N+c]=g[r*N+c];g[r*N+c]=null;put(g[w*N+c],w,c)}w--}}const k=w+1;for(let r=w;r>=0;r--){g[r*N+c]=mk(spawn(),r-k,c);put(g[r*N+c],r,c)}}}
+async function mergeScopes(){
+  const a=tt(),done=new Set(),rm=[];
+  for(let i=0;i<N*N;i++){
+    if(a[i]!==6||done.has(i))continue;
+    const j=(i%N<N-1&&a[i+1]===6&&!done.has(i+1))?i+1:(i+N<N*N&&a[i+N]===6&&!done.has(i+N))?i+N:-1;
+    if(j<0)continue;
+    done.add(i);done.add(j);rm.push(j);
+    g[i].t=15;g[i].el.innerHTML=SV[15];g[i].el.classList.add('mega');
+  }
+  if(!rm.length)return false;
+  say('Mega scope!');await sleep(380);
+  rm.forEach(j=>g[j].el.classList.add('pop'));await sleep(260);
+  rm.forEach(j=>{g[j].el.remove();g[j]=null});
+  settle();await sleep(340);return true;
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+sizeUp();show('home');
+</script>
+</body>
+</html>
